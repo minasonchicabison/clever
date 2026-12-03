@@ -355,6 +355,7 @@
               <script src="./app/scramjet/scramjet.js?v=970a3484afd6"></script>
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
         <script src="./app/classic/minason-classic.js?v=xmas3"></script>
+        <script src="./app/classic/minason-chat.js?v=1"></script>
       </body>
     </html>
   </foreignObject>

@@ -20,7 +20,7 @@
     tokenFunction: "livekit-token",
     channel: "minason-chat",
     maxLen: 500,
-    giphyKey: "",
+    giphyKey: "6cxMZRfrh1FSzRFDzfuXuJjsE10nLioY",
     tenorKey: ""
   }, window.MINASON_CHAT_CONFIG || {});
 

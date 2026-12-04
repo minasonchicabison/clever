@@ -41,7 +41,7 @@
 
   var CSS = [
     ".mww,.mww *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Manrope Variable',sans-serif;-webkit-font-smoothing:antialiased}",
-    ".mww-ov{position:fixed;inset:0;z-index:2147483500;display:grid;place-items:center;padding:18px;background:rgba(4,4,10,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:mwwFade .35s both}",
+    ".mww-ov{position:fixed;inset:0;z-index:2147483500;display:grid;place-items:center;padding:18px;background:rgba(4,4,10,.62) !important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:mwwFade .35s both}",
     ".mww-card{width:min(440px,100%);max-height:88vh;overflow:auto;padding:26px 22px 18px;border-radius:28px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03)),rgba(24,24,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 100px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);animation:mwwPop .5s cubic-bezier(.34,1.4,.5,1) both}",
     ".mww-card h2{margin:0 0 2px;font-size:24px;font-weight:800;letter-spacing:-.02em}",
     ".mww-card h2 span{color:var(--mw-accent,#8f7cff)}",
@@ -59,7 +59,7 @@
     ".mww-bar{height:3px;margin-top:10px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}",
     ".mww-bar i{display:block;height:100%;width:100%;background:var(--mw-accent,#8f7cff);transform-origin:left;transition:transform 1s linear}",
     /* tour */
-    ".mww-tour{position:fixed;inset:0;z-index:2147483600}",
+    ".mww-tour{position:fixed;inset:0;z-index:2147483600;background:transparent !important}",
     ".mww-spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(4,4,10,.34),0 0 0 2px var(--mw-accent,#8f7cff),0 0 30px var(--mw-accent,#8f7cff);transition:top .5s cubic-bezier(.3,1,.4,1),left .5s cubic-bezier(.3,1,.4,1),width .5s cubic-bezier(.3,1,.4,1),height .5s cubic-bezier(.3,1,.4,1),opacity .3s;pointer-events:none}",
     ".mww-spot.none{box-shadow:0 0 0 9999px rgba(4,4,10,.34);opacity:1;border-radius:0;width:0 !important;height:0 !important}",
     ".mww-pop{position:fixed;width:min(330px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:22px;color:#fff;background:rgba(28,28,36,.97);border:1px solid rgba(255,255,255,.15);box-shadow:0 24px 70px rgba(0,0,0,.6);transition:top .5s cubic-bezier(.3,1,.4,1),left .5s cubic-bezier(.3,1,.4,1),opacity .25s,transform .4s cubic-bezier(.34,1.4,.5,1)}",

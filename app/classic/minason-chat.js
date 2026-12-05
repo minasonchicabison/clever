@@ -632,7 +632,7 @@
     history.appendChild($("div", "mwc-r", "Past usernames"));
     var hist = Array.isArray(peer.usernameHistory) ? peer.usernameHistory : [];
     if (!hist.length) history.appendChild($("div", "mwc-r", "No previous usernames yet"));
-    else hist.slice().reverse().forEach(function (n) { history.appendChild($("div", "mwc-r", clean(n, 24)); });
+    else hist.slice().reverse().forEach(function (n) { history.appendChild($("div", "mwc-r", clean(n, 24))); });
     card.appendChild(history);
 
     if (self) {

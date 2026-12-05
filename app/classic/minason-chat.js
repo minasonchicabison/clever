@@ -1480,7 +1480,7 @@
     }
     item("Reply", function () { setReply(m); });
     if (m.text) item("Copy text", function () { try { navigator.clipboard.writeText(m.text); toast("Copied"); } catch (e) {} });
-    if (S.admin && S.active === "global") item("Delete message", function () { sendMod({ act: "delete", mid: m.mid }); }, "danger");
+    if (S.admin && S.active === "global") item("Delete message", function () { deleteChatMessage(m.mid); }, "danger");
     if (S.admin && !m.mine && !m.adm && m.did) item("Moderate " + snip(m.name, 14) + "\u2026", function () { modDialog(m.did, m.name); }, "gold");
     E.panel.appendChild(mn);
     var pr = E.panel.getBoundingClientRect();
@@ -1558,6 +1558,36 @@
 
   /* ---------- moderation ---------- */
   function sendMod(o){if(!S.admin||!S.ready){toast("Not connected yet");return}o.proof=S.owner?ADMIN_HASH:MOD_HASH;o.id=uid();o.by=S.name;S.ch.send({type:"broadcast",event:"mod",payload:o});applyMod(o)}
+  var pendingMessageDeletes = {};
+  function deleteChatMessage(mid) {
+    mid = clean(mid, 40);
+    if (!S.admin || !S.ready || !S.sb || !mid || pendingMessageDeletes[mid]) {
+      if (!S.sb) toast("Chat database is not connected");
+      return;
+    }
+    var proof = S.owner ? ADMIN_HASH : MOD_HASH;
+    var role = S.owner ? "owner" : "mod";
+    pendingMessageDeletes[mid] = true;
+    S.sb.rpc("mwc_force_delete_chat_message", {
+      p_actor_role: role,
+      p_staff_proof: proof,
+      p_message_id: mid
+    }).then(function (res) {
+      if (res && res.error) throw res.error;
+      var deleted = Number(res && res.data);
+      if (!Number.isFinite(deleted) || deleted < 1) {
+        throw new Error("Message was already deleted or could not be found");
+      }
+      // Broadcast only after Supabase confirms permanent deletion.
+      sendMod({ act: "delete", mid: mid });
+      toast("Message permanently deleted for everyone");
+    }).catch(function (err) {
+      console.warn("Minason Chat message delete failed:", err && err.message ? err.message : err);
+      toast("Couldn't delete message: " + (err && err.message ? err.message : "Supabase RPC error"));
+    }).then(function () {
+      delete pendingMessageDeletes[mid];
+    });
+  }
   function removeMsg(mid, by) {
     if (!mid) return;
     var th = S.threads.global, n = th.msgs.length;

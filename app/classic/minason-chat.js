@@ -253,7 +253,9 @@
     ".mwc-account:hover{background:rgba(255,255,255,.11) !important;border-color:rgba(255,255,255,.18) !important}",
     ".mwc-account-avatar{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:16px;font-weight:800}",
     ".mwc-account-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}",
-    ".mwc-account-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".mwc-account-name{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}",
+    ".mwc-account-username{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".mwc-account-name .mwc-mod,.mwc-account-name .mwc-adm{margin-left:0}",
     ".mwc-account-label{font-size:10px;color:#9a9aa2}",
     ".mwc-account-mark{font-size:17px;color:#aeb4c2;flex:none}",
     ".mwc-side-h{padding:16px 16px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8e8e93}",
@@ -311,10 +313,14 @@
     ".mwc-side-tools{display:flex;padding:8px 12px 4px}",
     ".mwc-clear-chat{flex:none;border:1px solid rgba(255,69,58,.28);border-radius:9px;padding:5px 8px;background:rgba(255,69,58,.13);color:#ff928a;font:700 9px system-ui,sans-serif;cursor:pointer;white-space:nowrap}",
     ".mwc-msg-avatar{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.16) !important;color:#fff !important;font:700 14px system-ui,sans-serif;cursor:pointer}",
+    ".mwc-msg-avatar.mod{border:2px solid #268fff !important;box-shadow:0 0 0 2px rgba(38,143,255,.22),0 0 12px rgba(38,143,255,.28)}",
     ".mwc-row.gp:not(.mine){padding-left:42px}",
     ".mwc-row.gp.mine{padding-right:42px}",
     ".mwc-profile-label{margin:8px 0 0;color:#aab4c8;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}",
-    ".mwc-profile-avatar{width:82px;height:82px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:32px;font-weight:800;overflow:hidden;border:2px solid rgba(255,255,255,.24)}",
+    ".mwc-profile-avatar{position:relative;width:82px;height:82px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:32px;font-weight:800;overflow:hidden;border:2px solid rgba(255,255,255,.24);padding:0;color:#fff;cursor:pointer}",
+    ".mwc-profile-avatar.locked{cursor:default}",
+    ".mwc-profile-avatar:focus-visible{outline:2px solid #0a84ff;outline-offset:3px}",
+    ".mwc-avatar-edit{position:absolute;left:0;bottom:0;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#0a84ff;border:2px solid #2c2c2e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}",
     ".mwc-profile-note{color:#aab4c8!important;font-size:12px!important;line-height:1.45}",
     ".mwc-gicon.modblue{background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;box-shadow:0 10px 30px rgba(38,143,255,.35)}",
     ".mwc-bubble{padding:8px 13px;border-radius:19px;background:#3a3a3c;font-size:15px;line-height:1.3;word-break:break-word;white-space:pre-wrap;cursor:pointer}",
@@ -545,11 +551,223 @@
   }
   function adminTag(role){var isMod=role==="mod",t=$("span",isMod?"mwc-mod":"mwc-adm");t.appendChild(icon(isMod?P.shield:P.star,9));t.appendChild(document.createTextNode(isMod?"MOD":"OWNER"));return t}
   function mutedTag(){return $("span","mwc-muted-tag","MUTED")}
-  function openProfile(did){did=did||S.did;var self=did===S.did;if(!self&&!S.profiles[did]){loadProfile(did).then(function(p){if(p)openProfile(did)});return}var peer=self?{name:S.name,avatarData:S.profile.avatarData,usernameHistory:S.profile.usernameHistory}:(S.profiles[did]||{name:"User",avatarData:"",usernameHistory:[]});var card=$("div","mwc-card");card.style.width="min(440px,100%)";card.style.maxHeight="85vh";card.style.overflowY="auto";var av=$("div","mwc-profile-avatar");paintAvatar(av,peer.name,did);card.appendChild(av);card.appendChild($("p","mwc-profile-label","Username"));card.appendChild($("h3","",peer.name||"Guest"));card.appendChild($("p","",self?"Your public Minason Chat profile":"Public Minason Chat profile"));var history=$("div","mwc-rows");history.appendChild($("div","mwc-r","Past usernames"));var hist=Array.isArray(peer.usernameHistory)?peer.usernameHistory:[];if(!hist.length)history.appendChild($("div","mwc-r","No previous usernames yet"));else hist.slice().reverse().forEach(function(n){history.appendChild($("div","mwc-r",clean(n,24)))});card.appendChild(history);if(self){if(profileLocked(S.did)&&!S.owner)card.appendChild($("p","mwc-profile-note","Your name and profile photo are locked by staff."));else{card.appendChild($("p","mwc-profile-note",S.owner?"OWNER override enabled.":("Username changes left in the last 24 hours: "+usernameChangesLeft()+" of 3.")));if(!pfpLocked(S.did)){var file=$("input");file.type="file";file.accept="image/png,image/jpeg,image/webp";file.style.display="none";card.appendChild(file);var photo=$("button","mwc-primary ghost","Change profile picture");photo.type="button";photo.addEventListener("click",function(){file.click()});card.appendChild(photo);file.addEventListener("change",function(){var f=file.files&&file.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>5*1024*1024){toast("Choose a PNG, JPG or WebP image under 5 MB");return}var reader=new FileReader();reader.onload=function(){var im=new Image();im.onload=function(){var canvas=document.createElement("canvas");canvas.width=192;canvas.height=192;var ctx=canvas.getContext("2d"),side=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,0,0,192,192);var data=canvas.toDataURL("image/jpeg",.72);if(data.length>160000){toast("That image is too large after compression");return}S.profile.avatarData=data;saveProfile();closeOv(ov);openProfile(S.did);renderSide();renderList()};im.onerror=function(){toast("That image could not be opened")};im.src=String(reader.result)};reader.readAsDataURL(f)})}else card.appendChild($("p","mwc-profile-note","Your profile picture is locked by staff."));var change=$("button","mwc-primary","Change username");change.type="button";change.addEventListener("click",function(){closeOv(ov);if(!canChangeUsername()){toast("You have used all 3 username changes in the last 24 hours. An OWNER can reset the limit.");return}S.renaming=true;S.gateMode="name";renderGate()});card.appendChild(change)}}if(self){var staffButton=$("button","mwc-primary ghost",S.admin?"Log out of staff":"Staff login");staffButton.type="button";staffButton.addEventListener("click",function(){closeOv(ov);if(S.admin){S.admin=false;S.owner=false;S.mod=false;S.name="";S.renaming=false;lsSet("mwc-adm","");lsSet("mwc-mod","");lsSet("mwc-name","");trackPresence();renderGate();renderHead();renderMeta();renderSide();renderList();updateComposer()}else{S.renaming=true;S.gateMode="admin";renderGate()}});card.appendChild(staffButton)}if(S.admin&&!self){var mod=$("button","mwc-primary ghost","Moderate profile");mod.type="button";mod.addEventListener("click",function(){closeOv(ov);modDialog(did,peer.name||"User")});card.appendChild(mod)}var done=$("button","mwc-primary ghost","Close");done.type="button";card.appendChild(done);var ov=overlay(card);done.addEventListener("click",function(){closeOv(ov)})}
+  function openProfile(did) {
+    did = did || S.did;
+    var self = did === S.did;
+    if (!self && !S.profiles[did]) {
+      loadProfile(did).then(function (p) { if (p) openProfile(did); });
+      return;
+    }
+
+    var peer = self
+      ? { name: S.name, avatarData: S.profile.avatarData, usernameHistory: S.profile.usernameHistory }
+      : (S.profiles[did] || { name: "User", avatarData: "", usernameHistory: [] });
+    var canEditPhoto = self && (!pfpLocked(S.did) || S.owner);
+    var card = $("div", "mwc-card");
+    card.style.width = "min(440px,100%)";
+    card.style.maxHeight = "85vh";
+    card.style.overflowY = "auto";
+
+    var av = self ? $("button", "mwc-profile-avatar" + (canEditPhoto ? "" : " locked")) : $("div", "mwc-profile-avatar locked");
+    if (self) {
+      av.type = "button";
+      av.setAttribute("aria-label", canEditPhoto ? "Change profile picture" : "Profile picture");
+    }
+    paintAvatar(av, peer.name, did);
+
+    if (canEditPhoto) {
+      av.title = "Change profile picture";
+      var pencil = $("span", "mwc-avatar-edit");
+      pencil.appendChild(icon("M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04a1.003 1.003 0 000-1.42l-2.5-2.5a1.003 1.003 0 00-1.42 0l-1.83 1.83 3.75 3.75 2-1.66z", 13));
+      av.appendChild(pencil);
+
+      var file = $("input");
+      file.type = "file";
+      file.accept = "image/png,image/jpeg,image/webp";
+      file.style.display = "none";
+      card.appendChild(file);
+      av.addEventListener("click", function () { file.click(); });
+      file.addEventListener("change", function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) {
+          toast("Choose a PNG, JPG or WebP image under 5 MB");
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var im = new Image();
+          im.onload = function () {
+            var canvas = document.createElement("canvas");
+            canvas.width = 192;
+            canvas.height = 192;
+            var ctx = canvas.getContext("2d");
+            var side = Math.min(im.width, im.height);
+            ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 192, 192);
+            var data = canvas.toDataURL("image/jpeg", .72);
+            if (data.length > 160000) {
+              toast("That image is too large after compression");
+              return;
+            }
+            S.profile.avatarData = data;
+            saveProfile();
+            closeOv(ov);
+            openProfile(S.did);
+            renderSide();
+            renderList();
+          };
+          im.onerror = function () { toast("That image could not be opened"); };
+          im.src = String(reader.result);
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    card.appendChild(av);
+    card.appendChild($("p", "mwc-profile-label", "Username"));
+    card.appendChild($("h3", "", peer.name || "Guest"));
+    card.appendChild($("p", "", self ? "Your public Minason Chat profile" : "Public Minason Chat profile"));
+
+    var history = $("div", "mwc-rows");
+    history.appendChild($("div", "mwc-r", "Past usernames"));
+    var hist = Array.isArray(peer.usernameHistory) ? peer.usernameHistory : [];
+    if (!hist.length) history.appendChild($("div", "mwc-r", "No previous usernames yet"));
+    else hist.slice().reverse().forEach(function (n) { history.appendChild($("div", "mwc-r", clean(n, 24)); });
+    card.appendChild(history);
+
+    if (self) {
+      if (profileLocked(S.did) && !S.owner) {
+        card.appendChild($("p", "mwc-profile-note", "Your name and profile photo are locked by staff."));
+      } else {
+        card.appendChild($("p", "mwc-profile-note", S.owner ? "OWNER override enabled." : ("Username changes left in the last 24 hours: " + usernameChangesLeft() + " of 3.")));
+        if (!canEditPhoto) card.appendChild($("p", "mwc-profile-note", "Your profile picture is locked by staff."));
+        var change = $("button", "mwc-primary", "Change username");
+        change.type = "button";
+        change.addEventListener("click", function () {
+          closeOv(ov);
+          if (!canChangeUsername()) {
+            toast("You have used all 3 username changes in the last 24 hours. An OWNER can reset the limit.");
+            return;
+          }
+          S.renaming = true;
+          S.gateMode = "name";
+          renderGate();
+        });
+        card.appendChild(change);
+      }
+
+      var staffButton = $("button", "mwc-primary ghost", S.admin ? "Log out of staff" : "Staff login");
+      staffButton.type = "button";
+      staffButton.addEventListener("click", function () {
+        closeOv(ov);
+        if (S.admin) {
+          S.admin = false; S.owner = false; S.mod = false; S.name = ""; S.renaming = false;
+          lsSet("mwc-adm", ""); lsSet("mwc-mod", ""); lsSet("mwc-name", "");
+          trackPresence(); renderGate(); renderHead(); renderMeta(); renderSide(); renderList(); updateComposer();
+        } else {
+          S.renaming = true;
+          S.gateMode = "admin";
+          renderGate();
+        }
+      });
+      card.appendChild(staffButton);
+    }
+
+    if (S.admin && !self) {
+      var mod = $("button", "mwc-primary ghost", "Moderate profile");
+      mod.type = "button";
+      mod.addEventListener("click", function () { closeOv(ov); modDialog(did, peer.name || "User"); });
+      card.appendChild(mod);
+    }
+
+    var done = $("button", "mwc-primary ghost", "Close");
+    done.type = "button";
+    card.appendChild(done);
+    var ov = overlay(card);
+    done.addEventListener("click", function () { closeOv(ov); });
+  }
   function onForceClear(p){if(!p||!(p.proof===ADMIN_HASH||p.proof===MOD_HASH))return;S.threads.global.msgs=[];S.threads.global.unread=0;S.seenMsg={};if(S.active==="global")renderList();updateBadge();renderSide()}
   function clearExpiredChat(){if(!S.sb)return Promise.resolve(0);return S.sb.rpc("mwc_clear_expired_chat").then(function(res){var n=Number(res&&res.data)||0;if(res&&res.error)throw res.error;if(n>0){if(S.ch&&S.ready)S.ch.send({type:"broadcast",event:"autoclear",payload:{proof:"mwc-expiry",count:n}});onForceClear({proof:ADMIN_HASH})}return n})}
-  function loadPersistentHistory(){return Promise.resolve();}
-  function persistGlobalMessage(){/* Chat messages are session-only. */}
+  function loadPersistentHistory() {
+    if (!S.sb) return Promise.resolve(0);
+    return S.sb.from("mwc_chat_messages")
+      .select("mid,did,display_name,role,text,sticker,reply,created_at")
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .then(function (res) {
+        if (res && res.error) throw res.error;
+        var rows = Array.isArray(res && res.data) ? res.data.slice().reverse() : [];
+        var thread = thr("global"), added = 0, profileIds = {};
+        rows.forEach(function (r) {
+          var mid = clean(r.mid, 40), did = clean(r.did, 32);
+          if (!mid || !did || S.seenMsg[mid]) return;
+          var name = clean(r.display_name, 24) || "Guest";
+          var role = r.role === "owner" || r.role === "mod" ? r.role : "user";
+          var cached = S.profiles[did] || {};
+          S.profiles[did] = {
+            name: name,
+            avatarData: cached.avatarData || "",
+            usernameHistory: cached.usernameHistory || [],
+            usernameChanges: cached.usernameChanges || []
+          };
+          if (!cached.avatarData) profileIds[did] = true;
+          var sticker = r.sticker ? String(r.sticker) : "";
+          if (sticker && !okSticker(sticker)) sticker = "";
+          var text = clean(r.text, CONFIG.maxLen).trim();
+          if (!text && !sticker) return;
+          var reply = null;
+          if (r.reply && typeof r.reply === "object" && r.reply.mid) {
+            reply = { mid: clean(r.reply.mid, 40), name: clean(r.reply.name, 24), text: clean(r.reply.text, 90) };
+          }
+          var ts = Date.parse(r.created_at);
+          if (!Number.isFinite(ts)) ts = Date.now();
+          thread.msgs.push({
+            type: "msg", mid: mid, did: did, name: name, role: role,
+            adm: role !== "user", text: text, sticker: sticker, reply: reply,
+            ts: ts, mine: did === S.did
+          });
+          S.seenMsg[mid] = 1;
+          added++;
+        });
+        thread.msgs.sort(function (a, b) { return a.ts - b.ts; });
+        return Promise.all(Object.keys(profileIds).map(function (profileDid) { return loadProfile(profileDid); }))
+          .then(function () {
+            if (S.active === "global") renderList(true);
+            return added;
+          });
+      })
+      .catch(function (err) {
+        console.warn("Minason Chat history load failed:", err && err.message ? err.message : err);
+        if (!S.historyReadWarned) {
+          S.historyReadWarned = true;
+          toast("Saved chat history needs the Supabase chat migration to be applied.");
+        }
+        return 0;
+      });
+  }
+  function persistGlobalMessage(m) {
+    if (!S.sb || !m || !m.mid || !m.did) return Promise.resolve(false);
+    var row = {
+      mid: clean(m.mid, 40),
+      did: clean(m.did, 32),
+      display_name: clean(m.name, 24) || "Guest",
+      role: m.role === "owner" || m.role === "mod" ? m.role : "user",
+      text: clean(m.text, CONFIG.maxLen).trim(),
+      sticker: m.sticker || null,
+      reply: m.reply || null
+    };
+    return S.sb.from("mwc_chat_messages").insert(row).then(function (res) {
+      if (res && res.error) throw res.error;
+      return true;
+    }).catch(function (err) {
+      console.warn("Minason Chat message save failed:", err && err.message ? err.message : err);
+      if (!S.historyWriteWarned) {
+        S.historyWriteWarned = true;
+        toast("Message sent live, but Supabase could not save it for everyone. Apply the chat SQL migration.");
+      }
+      return false;
+    });
+  }
   function forceClearChat(){if(!S.admin||!S.ready)return;if(!window.confirm("Clear the public chat history for everyone? This cannot be undone."))return;var proof=S.owner?ADMIN_HASH:MOD_HASH,role=S.owner?"owner":"mod";S.ch.send({type:"broadcast",event:"clear-chat",payload:{proof:proof,by:role}});onForceClear({proof:proof});S.sb.rpc("mwc_force_clear_chat",{p_actor_role:role,p_staff_proof:proof}).then(function(res){if(res&&res.error)toast("Live view cleared. Apply the database migration to clear saved history.")});toast("Public chat cleared")}
 
   /* ---------- build UI ---------- */
@@ -942,7 +1160,10 @@
   function renderAccount() {
     if (!E.account) return;
     paintAvatar(E.accountAvatar, S.name || "Guest", S.did);
-    E.accountName.textContent = S.name || "Guest";
+    clear(E.accountName);
+    E.accountName.appendChild($("span", "mwc-account-username", S.name || "Guest"));
+    if (S.owner) E.accountName.appendChild(adminTag("owner"));
+    else if (S.mod) E.accountName.appendChild(adminTag("mod"));
     E.account.title = "Profile settings for " + (S.name || "Guest");
     E.account.setAttribute("aria-label", "Profile settings for " + (S.name || "Guest"));
   }
@@ -1029,7 +1250,7 @@
       row.setAttribute("data-mid", m.mid);
       var avatar = null;
       if (!gp) {
-        avatar = $("button", "mwc-msg-avatar");
+        avatar = $("button", "mwc-msg-avatar" + (m.role === "mod" ? " mod" : ""));
         avatar.type = "button";
         avatar.setAttribute("aria-label", "Open " + (m.mine ? "your" : m.name + "'s") + " profile");
         avatar.title = "View " + (m.mine ? "your" : m.name + "'s") + " profile";
@@ -1106,7 +1327,9 @@
     if (!cachedProfile.name && !incomingAvatar) loadProfile(did);
     var rep = null;
     if (p.reply && typeof p.reply === "object" && p.reply.mid) rep = { mid: clean(p.reply.mid, 40), name: clean(p.reply.name, 24), text: clean(p.reply.text, 90) };
-    return { type:"msg",mid:mid,did:did,name:name,role:role,adm:adm,text:text,sticker:stk,reply:rep,ts:Date.now(),mine:false };
+    var ts = Number(p.ts);
+    if (!Number.isFinite(ts) || ts <= 0) ts = Date.now();
+    return { type:"msg",mid:mid,did:did,name:name,role:role,adm:adm,text:text,sticker:stk,reply:rep,ts:ts,mine:false,avatarData:incomingAvatar };
   }
   function onMsg(p) {
     var m = parseIncoming(p);
@@ -1148,11 +1371,13 @@
     if (!S.ready) { shake(E.input); return false; }
     var mid = uid();
     var rep = S.reply ? { mid: S.reply.mid, name: S.reply.name === "yourself" ? S.name : S.reply.name, text: S.reply.text } : null;
-    var role=S.owner?"owner":(S.mod?"mod":"user");var pl={mid:mid,did:S.did,name:S.name,avatarData:S.profile.avatarData||"",role:role,adm:S.owner?ADMIN_HASH:(S.mod?MOD_HASH:0),reply:rep};
+    var role=S.owner?"owner":(S.mod?"mod":"user");var pl={mid:mid,did:S.did,name:S.name,avatarData:S.profile.avatarData||"",role:role,adm:S.owner?ADMIN_HASH:(S.mod?MOD_HASH:0),reply:rep,ts:now};
     if (c.text) pl.text = c.text; else pl.sticker = c.sticker;
     if(pd){pl.to=pd;S.ch.send({type:"broadcast",event:"dm",payload:pl})}else{S.ch.send({type:"broadcast",event:"msg",payload:pl})}
     S.lastSend = now;
-    pushMsgTo(key,{type:"msg",mid:mid,did:S.did,name:S.name,role:role,adm:S.admin,text:c.text||"",sticker:c.sticker||"",reply:rep,ts:now,mine:true},false);
+    var sentMessage = {type:"msg",mid:mid,did:S.did,name:S.name,role:role,adm:S.admin,text:c.text||"",sticker:c.sticker||"",reply:rep,ts:now,mine:true};
+    pushMsgTo(key, sentMessage, false);
+    if (!pd) persistGlobalMessage(sentMessage);
     clearReply();
     return true;
   }
@@ -1355,7 +1580,7 @@
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
         .subscribe(function (status) {
-          if(status==="SUBSCRIBED"){S.ready=true;trackPresence();loadProfile(S.did).then(function(){saveProfile()});if(S.admin)setTimeout(sendSync,700)}
+          if(status==="SUBSCRIBED"){S.ready=true;trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.ready = false; }
           renderMeta(); renderSide();
         });

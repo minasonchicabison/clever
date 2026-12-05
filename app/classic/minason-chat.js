@@ -850,7 +850,7 @@
       toast("Public chat permanently cleared for everyone");
     }).catch(function (err) {
       console.warn("Minason Chat permanent clear failed:", err && err.message ? err.message : err);
-      toast("Couldn't permanently clear saved chat. Apply the permanent-clear Supabase migration.");
+      toast("Chat clear failed: " + (err && err.message ? err.message : (err && err.code ? err.code : "Supabase RPC error")));
     }).then(function () {
       S.clearingChat = false;
     });

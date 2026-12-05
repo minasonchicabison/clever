@@ -254,7 +254,8 @@
 					cosmic: { n: "Cosmic", a: "#c4b5fd", g1: "#7c3aed", g2: "#2563eb", bg: "#08071a" },
 					forest: { n: "Deep Forest", a: "#86efac", g1: "#16a34a", g2: "#14532d", bg: "#06110a" },
 					icefire: { n: "Ice & Fire", a: "#67e8f9", g1: "#0ea5e9", g2: "#f97316", bg: "#080d17" },
-					ultraviolet: { n: "Ultraviolet", a: "#d8b4fe", g1: "#9333ea", g2: "#db2777", bg: "#10051a" }
+					ultraviolet: { n: "Ultraviolet", a: "#d8b4fe", g1: "#9333ea", g2: "#db2777", bg: "#10051a" },
+					vicecity: { n: "Vice City", a: "#ff6ec7", g1: "#08d9e8", g2: "#ff4f9a", bg: "#10091f" }
 				};
 				var cur = "christmas";
 				try {
@@ -354,8 +355,9 @@
         ]]></script>
               <script src="./app/scramjet/scramjet.js?v=970a3484afd6"></script>
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
-        <script src="./app/classic/minason-classic.js?v=xmas3"></script>
-        <script src="./app/classic/minason-chat.js?v=1"></script>
+        <script src="./app/classic/minason-classic.js?v=vicecity-schedule-2.1.0"></script>
+        <script src="./app/classic/minason-schedule.js?v=2.1.0"></script>
+        <script src="./app/classic/minason-chat.js?v=2.1.0"></script>
       </body>
     </html>
   </foreignObject>

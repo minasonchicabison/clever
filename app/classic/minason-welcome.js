@@ -8,13 +8,15 @@
 
   var CHANGELOG = [
     {
-      v: "2.0.0", date: "Dec 2026", title: "Chat grows up",
+      v: "2.1.0", date: "Dec 2026", title: "Minason gets profiles and staff tools",
       items: [
-        "Direct messages: pick anyone who is online from the new left sidebar and chat or call them 1:1",
-        "Admins: golden ADMIN tag, plus timeouts, force mutes (chat and calls), message deletes and forced name changes",
-        "Reply to any message: tap a message, then Reply",
-        "Stickers and GIFs from Giphy and Tenor, or paste a link",
-        "Bigger chat window, and a quick tour of the whole site"
+        "OWNER and MOD staff roles, with gold OWNER and blue MOD tags",
+        "Profiles with profile pictures and a history of previous usernames",
+        "Three username changes per day, with owner-controlled overrides",
+        "Timed-out users show a red MUTED tag in the sidebar and on their earlier chat messages",
+        "A required school schedule setup now powers the Dynamic Island",
+        "Vice City colourway, GIPHY key failover, and a three-hour public-chat retention cycle",
+        "Direct messages, 1:1 calls, replies, stickers and GIFs"
       ]
     },
     {

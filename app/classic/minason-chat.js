@@ -768,7 +768,34 @@
       return false;
     });
   }
-  function forceClearChat(){if(!S.admin||!S.ready)return;if(!window.confirm("Clear the public chat history for everyone? This cannot be undone."))return;var proof=S.owner?ADMIN_HASH:MOD_HASH,role=S.owner?"owner":"mod";S.ch.send({type:"broadcast",event:"clear-chat",payload:{proof:proof,by:role}});onForceClear({proof:proof});S.sb.rpc("mwc_force_clear_chat",{p_actor_role:role,p_staff_proof:proof}).then(function(res){if(res&&res.error)toast("Live view cleared. Apply the database migration to clear saved history.")});toast("Public chat cleared")}
+  function forceClearChat() {
+    if (!S.admin || !S.ready || !S.sb || S.clearingChat) return;
+    if (!window.confirm("Permanently delete the saved public chat history for everyone? This cannot be undone.")) return;
+    var proof = S.owner ? ADMIN_HASH : MOD_HASH;
+    var role = S.owner ? "owner" : "mod";
+    S.clearingChat = true;
+    S.sb.rpc("mwc_force_clear_chat", {
+      p_actor_role: role,
+      p_staff_proof: proof
+    }).then(function (res) {
+      if (res && res.error) throw res.error;
+      // Only clear the live view after the database confirms permanent deletion.
+      onForceClear({ proof: proof });
+      if (S.ch && S.ready) {
+        S.ch.send({
+          type: "broadcast",
+          event: "clear-chat",
+          payload: { proof: proof, by: role }
+        });
+      }
+      toast("Public chat permanently cleared for everyone");
+    }).catch(function (err) {
+      console.warn("Minason Chat permanent clear failed:", err && err.message ? err.message : err);
+      toast("Couldn't permanently clear saved chat. Apply the permanent-clear Supabase migration.");
+    }).then(function () {
+      S.clearingChat = false;
+    });
+  }
 
   /* ---------- build UI ---------- */
   function build() {

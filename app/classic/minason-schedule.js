@@ -39,8 +39,6 @@
   function setup() {
     if (!document.body) { setTimeout(setup,100); return; }
     if (!document.getElementById("mwsch-style")) { var st=document.createElement("style");st.id="mwsch-style";st.textContent=css;document.head.appendChild(st); }
-    var manage=document.getElementById("mwsch-manage");
-    if (!manage) { manage=document.createElement("button");manage.id="mwsch-manage";manage.className="mwsch-manage";manage.type="button";manage.textContent="School schedule";manage.addEventListener("click",function(){open(true)});document.body.appendChild(manage); }
     var stored=load();
     if (stored) { window.dispatchEvent(new Event("mw-schedule-updated")); return; }
     open(false);
@@ -54,9 +52,9 @@
     var actions=document.createElement("div");actions.className="mwsch-actions";card.appendChild(actions);
     var error=document.createElement("div");error.className="mwsch-error";card.appendChild(error);
     function btn(label,fn,alt){var b=document.createElement("button");b.type="button";b.className="mwsch-btn"+(alt?" alt":"");b.textContent=label;b.addEventListener("click",fn);actions.appendChild(b);return b}
-    function finish(list){if(!save(list)){error.textContent="Please check that each period ends after it starts and periods do not overlap.";return}cover.remove();var b=document.getElementById("mwsch-manage");if(b)b.textContent="School schedule saved";}
+    function finish(list){if(!save(list)){error.textContent="Please check that each period ends after it starts and periods do not overlap.";return}cover.remove();}
     btn("Use default schedule",function(){finish(cloneDefault())},false);
-    btn("Customize",function(){showEditor(cloneDefault())},true);
+    btn("Customize",function(){showEditor(edit?(load()||cloneDefault()):cloneDefault())},true);
     if(edit) btn("Cancel",function(){cover.remove()},true);
     function showEditor(source){
       actions.innerHTML="";
@@ -85,6 +83,7 @@
     cover.appendChild(card);document.body.appendChild(cover);
     if (!edit) { cover.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation()}}); }
   }
+  window.minasonSchedule = { open: function () { open(true); } };
   function ready(){setup()}
   window.addEventListener("mw-initial-ready",ready,{once:true});
   if(window.__mwInitialReady)setup();

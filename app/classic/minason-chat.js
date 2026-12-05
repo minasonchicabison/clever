@@ -686,86 +686,145 @@
     var ov = overlay(card);
     done.addEventListener("click", function () { closeOv(ov); });
   }
-  function onForceClear(p){if(!p||!(p.proof===ADMIN_HASH||p.proof===MOD_HASH))return;S.threads.global.msgs=[];S.threads.global.unread=0;S.seenMsg={};if(S.active==="global")renderList();updateBadge();renderSide()}
-  function clearExpiredChat(){if(!S.sb)return Promise.resolve(0);return S.sb.rpc("mwc_clear_expired_chat").then(function(res){var n=Number(res&&res.data)||0;if(res&&res.error)throw res.error;if(n>0){if(S.ch&&S.ready)S.ch.send({type:"broadcast",event:"autoclear",payload:{proof:"mwc-expiry",count:n}});onForceClear({proof:ADMIN_HASH})}return n})}
+  var historyEpoch = 0;
+  function onForceClear(p) {
+    if (!p || !(p.proof === ADMIN_HASH || p.proof === MOD_HASH)) return;
+    historyEpoch++;
+    S.threads.global.msgs = [];
+    S.threads.global.unread = 0;
+    S.seenMsg = {};
+    if (S.active === "global") renderList();
+    updateBadge();
+    renderSide();
+  }
+  function clearExpiredChat() {
+    if (!S.sb) return Promise.resolve(0);
+    return S.sb.rpc("mwc_clear_expired_chat").then(function (res) {
+      var n = Number(res && res.data) || 0;
+      if (res && res.error) throw res.error;
+      if (n > 0) {
+        if (S.ch && S.ready) S.ch.send({ type: "broadcast", event: "autoclear", payload: { proof: "mwc-expiry", count: n } });
+        onForceClear({ proof: ADMIN_HASH });
+      }
+      return n;
+    });
+  }
   function loadPersistentHistory() {
     if (!S.sb) return Promise.resolve(0);
-    return S.sb.from("mwc_chat_messages")
+    var requestEpoch = historyEpoch;
+    var modernQuery = S.sb.from("mwc_chat_messages")
       .select("mid,did,display_name,role,text,sticker,reply,created_at")
       .order("created_at", { ascending: false })
       .limit(500)
       .then(function (res) {
         if (res && res.error) throw res.error;
-        var rows = Array.isArray(res && res.data) ? res.data.slice().reverse() : [];
-        var thread = thr("global"), added = 0, profileIds = {};
-        rows.forEach(function (r) {
-          var mid = clean(r.mid, 40), did = clean(r.did, 32);
-          if (!mid || !did || S.seenMsg[mid]) return;
-          var name = clean(r.display_name, 24) || "Guest";
-          var role = r.role === "owner" || r.role === "mod" ? r.role : "user";
-          var cached = S.profiles[did] || {};
-          S.profiles[did] = {
-            name: name,
-            avatarData: cached.avatarData || "",
-            usernameHistory: cached.usernameHistory || [],
-            usernameChanges: cached.usernameChanges || []
-          };
-          if (!cached.avatarData) profileIds[did] = true;
-          var sticker = r.sticker ? String(r.sticker) : "";
-          if (sticker && !okSticker(sticker)) sticker = "";
-          var text = clean(r.text, CONFIG.maxLen).trim();
-          if (!text && !sticker) return;
-          var reply = null;
-          if (r.reply && typeof r.reply === "object" && r.reply.mid) {
-            reply = { mid: clean(r.reply.mid, 40), name: clean(r.reply.name, 24), text: clean(r.reply.text, 90) };
-          }
-          var ts = Date.parse(r.created_at);
-          if (!Number.isFinite(ts)) ts = Date.now();
-          thread.msgs.push({
-            type: "msg", mid: mid, did: did, name: name, role: role,
-            adm: role !== "user", text: text, sticker: sticker, reply: reply,
-            ts: ts, mine: did === S.did
-          });
-          S.seenMsg[mid] = 1;
-          added++;
-        });
-        thread.msgs.sort(function (a, b) { return a.ts - b.ts; });
-        return Promise.all(Object.keys(profileIds).map(function (profileDid) { return loadProfile(profileDid); }))
-          .then(function () {
-            if (S.active === "global") renderList(true);
-            return added;
-          });
-      })
-      .catch(function (err) {
-        console.warn("Minason Chat history load failed:", err && err.message ? err.message : err);
-        if (!S.historyReadWarned) {
-          S.historyReadWarned = true;
-          toast("Saved chat history needs the Supabase chat migration to be applied.");
-        }
-        return 0;
+        return { rows: Array.isArray(res && res.data) ? res.data : [], legacy: false };
       });
+    return modernQuery.catch(function (modernError) {
+      // Earlier Minason migrations created the same table with sender_* / body_text columns.
+      // Fall back to that schema instead of treating a valid existing history table as empty.
+      return S.sb.from("mwc_chat_messages")
+        .select("id,room,sender_did,sender_name,sender_role,body_text,sticker_url,reply,created_at")
+        .eq("room", "global")
+        .order("created_at", { ascending: false })
+        .limit(500)
+        .then(function (res) {
+          if (res && res.error) throw res.error;
+          return { rows: Array.isArray(res && res.data) ? res.data : [], legacy: true };
+        })
+        .catch(function (legacyError) {
+          throw legacyError || modernError;
+        });
+    }).then(function (result) {
+      if (requestEpoch !== historyEpoch) return 0;
+      var rows = result.rows.slice().reverse();
+      var thread = thr("global"), added = 0, profileIds = {};
+      rows.forEach(function (r) {
+        var mid = clean(result.legacy ? r.id : r.mid, 40);
+        var did = clean(result.legacy ? r.sender_did : r.did, 32);
+        if (!mid || !did || S.seenMsg[mid]) return;
+        var name = clean(result.legacy ? r.sender_name : r.display_name, 24) || "Guest";
+        var roleValue = result.legacy ? r.sender_role : r.role;
+        var role = roleValue === "owner" || roleValue === "mod" ? roleValue : "user";
+        var cached = S.profiles[did] || {};
+        S.profiles[did] = {
+          name: name,
+          avatarData: cached.avatarData || "",
+          usernameHistory: cached.usernameHistory || [],
+          usernameChanges: cached.usernameChanges || []
+        };
+        if (!cached.avatarData) profileIds[did] = true;
+        var sticker = (result.legacy ? r.sticker_url : r.sticker) ? String(result.legacy ? r.sticker_url : r.sticker) : "";
+        if (sticker && !okSticker(sticker)) sticker = "";
+        var text = clean(result.legacy ? r.body_text : r.text, CONFIG.maxLen).trim();
+        if (!text && !sticker) return;
+        var reply = null;
+        if (r.reply && typeof r.reply === "object" && r.reply.mid) {
+          reply = { mid: clean(r.reply.mid, 40), name: clean(r.reply.name, 24), text: clean(r.reply.text, 90) };
+        }
+        var ts = Date.parse(r.created_at);
+        if (!Number.isFinite(ts)) ts = Date.now();
+        thread.msgs.push({
+          type: "msg", mid: mid, did: did, name: name, role: role,
+          adm: role !== "user", text: text, sticker: sticker, reply: reply,
+          ts: ts, mine: did === S.did
+        });
+        S.seenMsg[mid] = 1;
+        added++;
+      });
+      thread.msgs.sort(function (a, b) { return a.ts - b.ts; });
+      return Promise.all(Object.keys(profileIds).map(function (profileDid) { return loadProfile(profileDid); }))
+        .then(function () {
+          if (requestEpoch !== historyEpoch) return 0;
+          if (S.active === "global") renderList(true);
+          return added;
+        });
+    }).catch(function (err) {
+      console.warn("Minason Chat history load failed:", err && err.message ? err.message : err);
+      if (!S.historyReadWarned) {
+        S.historyReadWarned = true;
+        toast("Saved chat history could not be loaded. Check the Minason Chat Supabase table and policies.");
+      }
+      return 0;
+    });
   }
   function persistGlobalMessage(m) {
     if (!S.sb || !m || !m.mid || !m.did) return Promise.resolve(false);
-    var row = {
+    var role = m.role === "owner" || m.role === "mod" ? m.role : "user";
+    var modernRow = {
       mid: clean(m.mid, 40),
       did: clean(m.did, 32),
       display_name: clean(m.name, 24) || "Guest",
-      role: m.role === "owner" || m.role === "mod" ? m.role : "user",
+      role: role,
       text: clean(m.text, CONFIG.maxLen).trim(),
       sticker: m.sticker || null,
       reply: m.reply || null
     };
-    return S.sb.from("mwc_chat_messages").insert(row).then(function (res) {
+    var legacyRow = {
+      id: clean(m.mid, 40),
+      room: "global",
+      sender_did: clean(m.did, 32),
+      sender_name: clean(m.name, 24) || "Guest",
+      sender_role: role,
+      body_text: clean(m.text, CONFIG.maxLen).trim() || null,
+      sticker_url: m.sticker || null,
+      reply: m.reply || null
+    };
+    return S.sb.from("mwc_chat_messages").insert(modernRow).then(function (res) {
       if (res && res.error) throw res.error;
       return true;
-    }).catch(function (err) {
-      console.warn("Minason Chat message save failed:", err && err.message ? err.message : err);
-      if (!S.historyWriteWarned) {
-        S.historyWriteWarned = true;
-        toast("Message sent live, but Supabase could not save it for everyone. Apply the chat SQL migration.");
-      }
-      return false;
+    }).catch(function (modernError) {
+      return S.sb.from("mwc_chat_messages").insert(legacyRow).then(function (res) {
+        if (res && res.error) throw res.error;
+        return true;
+      }).catch(function (legacyError) {
+        console.warn("Minason Chat message save failed:", legacyError && legacyError.message ? legacyError.message : (modernError && modernError.message ? modernError.message : modernError));
+        if (!S.historyWriteWarned) {
+          S.historyWriteWarned = true;
+          toast("Message sent live, but Supabase could not save it. Check the Minason Chat table schema and policies.");
+        }
+        return false;
+      });
     });
   }
   function forceClearChat() {

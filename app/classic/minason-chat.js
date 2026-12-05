@@ -313,18 +313,18 @@
     ".mwc-side-tools{display:flex;padding:8px 12px 4px}",
     ".mwc-clear-chat{flex:none;border:1px solid rgba(255,69,58,.28);border-radius:9px;padding:5px 8px;background:rgba(255,69,58,.13);color:#ff928a;font:700 9px system-ui,sans-serif;cursor:pointer;white-space:nowrap}",
     ".mwc-msg-avatar{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.16) !important;color:#fff !important;font:700 14px system-ui,sans-serif;cursor:pointer}",
-    ".mwc-msg-avatar.mod{border:2px solid #268fff !important;box-shadow:0 0 0 2px rgba(38,143,255,.22),0 0 12px rgba(38,143,255,.28)}",
     ".mwc-row.gp:not(.mine){padding-left:42px}",
     ".mwc-row.gp.mine{padding-right:42px}",
     ".mwc-profile-label{margin:8px 0 0;color:#aab4c8;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}",
     ".mwc-profile-avatar{position:relative;width:82px;height:82px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:32px;font-weight:800;overflow:hidden;border:2px solid rgba(255,255,255,.24);padding:0;color:#fff;cursor:pointer}",
     ".mwc-profile-avatar.locked{cursor:default}",
     ".mwc-profile-avatar:focus-visible{outline:2px solid #0a84ff;outline-offset:3px}",
-    ".mwc-avatar-edit{position:absolute;left:0;bottom:0;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#0a84ff;border:2px solid #2c2c2e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}",
+    ".mwc-avatar-edit{position:absolute;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(10,132,255,.94);border:2px solid rgba(255,255,255,.9);color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.5);pointer-events:none}",
     ".mwc-profile-note{color:#aab4c8!important;font-size:12px!important;line-height:1.45}",
     ".mwc-gicon.modblue{background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;box-shadow:0 10px 30px rgba(38,143,255,.35)}",
     ".mwc-bubble{padding:8px 13px;border-radius:19px;background:#3a3a3c;font-size:15px;line-height:1.3;word-break:break-word;white-space:pre-wrap;cursor:pointer}",
     ".mwc-bubble.adm{box-shadow:0 0 0 1px rgba(245,179,1,.55)}",
+    ".mwc-bubble.mod{box-shadow:0 0 0 1px rgba(38,143,255,.72),0 0 10px rgba(38,143,255,.22)}",
     ".mwc-bubble.stk{background:transparent;padding:2px;box-shadow:none}",
     ".mwc-bubble.stk img{display:block;max-width:190px;max-height:190px;border-radius:12px}",
     ".mwc-row.mine .mwc-bubble{background:#0a84ff}",
@@ -1250,7 +1250,7 @@
       row.setAttribute("data-mid", m.mid);
       var avatar = null;
       if (!gp) {
-        avatar = $("button", "mwc-msg-avatar" + (m.role === "mod" ? " mod" : ""));
+        avatar = $("button", "mwc-msg-avatar");
         avatar.type = "button";
         avatar.setAttribute("aria-label", "Open " + (m.mine ? "your" : m.name + "'s") + " profile");
         avatar.title = "View " + (m.mine ? "your" : m.name + "'s") + " profile";
@@ -1281,7 +1281,7 @@
         im.addEventListener("load", function () { if (L._stick) L.scrollTop = L.scrollHeight; });
         b.appendChild(im);
       } else {
-        b = $("div", "mwc-bubble" + (m.adm ? " adm" : ""), m.text);
+        b = $("div", "mwc-bubble" + (m.role === "owner" ? " adm" : "") + (m.role === "mod" ? " mod" : ""), m.text);
         if (gp) b.classList.add("ct");
         if (grp(m, next)) b.classList.add("cb");
       }

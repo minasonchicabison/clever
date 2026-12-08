@@ -609,6 +609,8 @@ if(d.type==="mw-state"){
 /* Christmas theme: 16-bit tree + falling snow that piles up while you stay */
 var tree=$("xtree"),tc=tree.getContext("2d"),snow=$("xsnow"),sc=snow.getContext("2d");
 var xOn=false,xRaf=0,xLast=0,xBlink=0,xFrame=0,SW=0,SH=0,flakes=[],pile=[];
+/* perf: the snow pile changes slowly, so it is drawn to its own small canvas and reused, not redrawn per frame */
+var pileCv=document.createElement("canvas"),pcx=pileCv.getContext("2d"),pileDirty=true,pileAt=0,PH=0,xSlow=0;
 var xStill=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 function px(x,y,w,h,c){tc.fillStyle=c;tc.fillRect(x,y,w,h)}
 function drawTree(f){
@@ -653,7 +655,7 @@ function sizeXmas(){
   tree.style.width=Math.round(tw)+"px";tree.style.height=Math.round(tw*112/80)+"px";
   var cols=Math.ceil(w/4),old=pile,next=[];
   for(var i=0;i<cols;i++)next.push(old.length?old[Math.floor(i*old.length/cols)]:0);
-  pile=next;SW=w;SH=h;snow.width=w;snow.height=h;
+  pile=next;SW=w;SH=h;snow.width=w;snow.height=h;pileDirty=true;
   var n=Math.min(190,Math.round(w/8));
   flakes=[];for(var k=0;k<n;k++)flakes.push(newFlake(true));
   paintSnow();
@@ -665,19 +667,31 @@ function land(col,amount,cap){
 function settle(){
   for(var i=1;i<pile.length;i++){var d=pile[i]-pile[i-1];if(d>3){pile[i]-=(d-3)/2;pile[i-1]+=(d-3)/2}else if(d<-3){pile[i]+=(-d-3)/2;pile[i-1]-=(-d-3)/2}}
 }
+function paintPile(){
+  PH=Math.ceil(Math.min(160,SH*.2))+6;
+  if(pileCv.width!==SW||pileCv.height!==PH){pileCv.width=SW;pileCv.height=PH}
+  pcx.clearRect(0,0,SW,PH);
+  pcx.globalAlpha=.94;
+  var c,h;
+  /* one path + one fill per colour instead of up to three fillRect/fillStyle switches per column */
+  pcx.fillStyle="#dcebfa";pcx.beginPath();
+  for(c=0;c<pile.length;c++){h=Math.min(PH,Math.floor(pile[c]/3)*3);if(h>=3)pcx.rect(c*4,PH-h,4,h)}
+  pcx.fill();
+  pcx.fillStyle="#fff";pcx.beginPath();
+  for(c=0;c<pile.length;c++){h=Math.min(PH,Math.floor(pile[c]/3)*3);if(h>=3)pcx.rect(c*4,PH-h,4,3)}
+  pcx.fill();
+  pcx.fillStyle="#b9d3ee";pcx.beginPath();
+  for(c=0;c<pile.length;c++){h=Math.min(PH,Math.floor(pile[c]/3)*3);if(h>12){var sh=Math.floor(h*.35);pcx.rect(c*4,PH-sh,4,sh)}}
+  pcx.fill();
+  pcx.globalAlpha=1;pileDirty=false;
+}
 function paintSnow(){
   sc.clearRect(0,0,SW,SH);
   sc.fillStyle="#fff";
   for(var i=0;i<flakes.length&&!xStill;i++){var f=flakes[i];sc.globalAlpha=f.s>3?.95:.7;sc.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)}
-  sc.globalAlpha=.94;
-  for(var c=0;c<pile.length;c++){
-    var h=Math.floor(pile[c]/3)*3;
-    if(h<3)continue;
-    sc.fillStyle="#dcebfa";sc.fillRect(c*4,SH-h,4,h);
-    sc.fillStyle="#fff";sc.fillRect(c*4,SH-h,4,3);
-    if(h>12){sc.fillStyle="#b9d3ee";sc.fillRect(c*4,SH-Math.floor(h*.35),4,Math.floor(h*.35))}
-  }
   sc.globalAlpha=1;
+  if(pileDirty)paintPile();
+  if(PH)sc.drawImage(pileCv,0,SH-PH);
 }
 function snowStep(now){
   if(!xOn)return;
@@ -694,9 +708,14 @@ function snowStep(now){
     var col=Math.max(0,Math.min(pile.length-1,Math.floor(f.x/4)));
     if(f.y+f.s>=SH-pile[col]){land(col,amount*(.5+Math.random()),cap);flakes[i]=newFlake(false)}
   }
-  settle();
+  /* the pile only creeps a few px a minute, so relax and repaint it ~2.5x a second, not every frame */
+  if(now-pileAt>400){pileAt=now;settle();settle();settle();pileDirty=true}
   if(now-xBlink>550){xBlink=now;drawTree(++xFrame)}
   paintSnow();
+  /* slow device: if frames keep costing too much, thin out the flakes instead of lagging */
+  var cost=performance.now()-now;
+  if(cost>10){xSlow++}else if(xSlow>0){xSlow--}
+  if(xSlow>40&&flakes.length>50){flakes.length=Math.max(50,Math.floor(flakes.length*.7));xSlow=0}
 }
 function xmasTheme(id){
   document.documentElement.setAttribute("data-theme",id);

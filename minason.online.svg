@@ -357,7 +357,7 @@
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
         <script src="./app/classic/minason-classic.js?v=vicecity-schedule-2.2.0"></script>
         <script src="./app/classic/minason-schedule.js?v=2.2.0"></script>
-        <script src="./app/classic/minason-chat.js?v=2.5.0"></script>
+        <script src="./app/classic/minason-chat.js?v=2.6.0"></script>
       </body>
     </html>
   </foreignObject>

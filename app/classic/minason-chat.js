@@ -28,7 +28,34 @@
   var ADMIN_NAME = "sef";
   var ADMIN_HASH = "be2ba737b0442be01c3d300ba61453505638006dad87614619e623659c93b057";
   var MOD_NAME = "fishbone";
-  var MOD_HASH = "c68c95c03a8fdf50f6cdbb31bf1fa8e21e41fac75bc6c341d2732b043e34a5d3";
+  var MOD_HASH = "3debef290076564b729a78a753ab3fdbf5c65c18d4fd5bd44d9960a72c3ded35"; /* built-in mod "fishbone", PIN 7641 */
+
+  /* ---------- staff roles & permissions ----------
+     OWNER is hard-coded. Every other staff account lives in the Supabase table mwc_staff_accounts
+     (managed from the OWNER "Staff panel") so the owner can create, revoke and restore them any time. */
+  var ALL_PERMS = [
+    ["timeout", "Timeout, mute and lift restrictions"],
+    ["rename", "Force-change usernames"],
+    ["profiles", "Lock profiles / remove photos"],
+    ["deleteMessages", "Delete chat messages"],
+    ["clearChat", "Clear the public chat"],
+    ["siteBlock", "Block users from the site"],
+    ["usernameReset", "Reset username-change limit"]
+  ];
+  var DEFAULT_MOD_PERMS = { timeout: true, rename: true, profiles: true, deleteMessages: true, clearChat: true, siteBlock: false, usernameReset: false };
+  var ACT_PERM = { timeout: "timeout", mute: "timeout", clear: "timeout", rename: "rename", "profile-lock": "profiles", "profile-unlock": "profiles", "remove-pfp": "profiles", "site-block": "siteBlock", "name-override": "usernameReset" };
+  var STAFF = { dir: {}, loaded: false, timer: 0 };
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function allPerms() { var o = {}; ALL_PERMS.forEach(function (x) { o[x[0]] = true; }); return o; }
+  function normPerms(src) { var o = {}; ALL_PERMS.forEach(function (x) { o[x[0]] = !!(src && src[x[0]] === true); }); return o; }
+  function staffOf(proof) {
+    if (!proof || typeof proof !== "string") return null;
+    if (proof === ADMIN_HASH) return { role: "owner", label: "OWNER", user: ADMIN_NAME, perms: allPerms() };
+    if (STAFF.loaded) return hasOwn(STAFF.dir, proof) ? STAFF.dir[proof] : null;
+    if (proof === MOD_HASH) return { role: "mod", label: "MOD", user: MOD_NAME, perms: normPerms(DEFAULT_MOD_PERMS) };
+    return null;
+  }
+  function actPermOK(a, act) { return !!(a && hasOwn(ACT_PERM, act) && a.perms && a.perms[ACT_PERM[act]]); }
 
   var SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
   var LIVEKIT_JS = "https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.umd.js";
@@ -118,6 +145,8 @@
   function callOK() { return !!CONFIG.livekitUrl; }
   function normName(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function reserved(n) { return normName(n) === normName(ADMIN_NAME) || normName(n) === normName(MOD_NAME); }
+  function can(perm) { return !!(S.admin && S.perms && S.perms[perm] === true); }
+  function anyMod() { return can("timeout") || can("rename") || can("profiles") || can("siteBlock") || can("usernameReset"); }
   function snip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
   function sha256(str) {
     if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.reject(new Error("Secure context needed"));
@@ -209,7 +238,7 @@
   var didSaved = lsGet("mwc-did");
   if (!/^[a-z0-9]{12,24}$/.test(didSaved)) { didSaved = rid(16); lsSet("mwc-did", didSaved); }
   var S = {
-    id: uid(), did: didSaved, name: lsGet("mwc-name"), admin: false, owner: false, mod: false,
+    id: uid(), did: didSaved, name: lsGet("mwc-name"), admin: false, owner: false, mod: false, proof: "", perms: {}, staffLabel: "", staffUser: "", prefill: "",
     profile: { avatarData:String(savedProfile.avatarData||""), usernameHistory:Array.isArray(savedProfile.usernameHistory)?savedProfile.usernameHistory.slice(-50):[], usernameChanges:Array.isArray(savedProfile.usernameChanges)?savedProfile.usernameChanges.filter(Number.isFinite):[] },
     profiles: {}, profileReady: false, expiryTimer: 0,
     threads: { global: { msgs: [], unread: 0 } }, active: "global", peers: {}, tabDid: {},
@@ -220,10 +249,16 @@
     sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false,
     pk: { prov: "", kind: "stickers", q: "", gen: 0, timer: 0 }, syncTimer: 0
   };
-  S.owner = lsGet("mwc-adm") === "1" && S.name === ADMIN_NAME;
-  S.mod = lsGet("mwc-mod") === "1" && S.name === MOD_NAME;
-  S.admin = S.owner || S.mod;
-  if (!S.admin && reserved(S.name)) { S.name = ""; lsSet("mwc-name", ""); }
+  (function restoreStaff() {
+    var sp = lsGet("mwc-sp");
+    lsSet("mwc-adm", ""); lsSet("mwc-mod", ""); /* legacy flags: staff must log in again */
+    if (!/^[a-f0-9]{64}$/.test(sp)) return;
+    var info = staffOf(sp);
+    S.proof = sp; S.admin = true;
+    if (info) { S.owner = info.role === "owner"; S.mod = !S.owner; S.perms = info.perms; S.staffLabel = info.label; S.staffUser = info.user; }
+    else { S.mod = true; S.perms = {}; S.staffLabel = "MOD"; } /* provisional until the staff directory loads */
+  })();
+  if (!S.owner && reserved(S.name) && !(S.admin && normName(S.name) === normName(S.staffUser))) { S.name = ""; lsSet("mwc-name", ""); }
   (function loadSanc() {
     try {
       var o = JSON.parse(lsGet("mwc-sanc") || "{}"), now = Date.now(), out = {};
@@ -404,6 +439,19 @@
     ".mwc-btnrow .mwc-primary{height:42px;font-size:15px}",
     ".mwc-primary.ghost{background:rgba(120,120,128,.32) !important}",
     ".mwc-primary.red{background:#ff3b30 !important}",
+    ".mwc-staff-btn{margin-left:6px;border-color:rgba(245,179,1,.35);background:rgba(245,179,1,.14);color:#f5c542}",
+    ".mwc-staffcard{width:min(420px,100%);max-height:90vh;overflow:auto}",
+    ".mwc-slist{max-height:min(44vh,340px);overflow:auto;margin-top:8px}",
+    ".mwc-srow{display:flex;align-items:center;gap:6px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);text-align:left}",
+    ".mwc-srow.off{opacity:.6}",
+    ".mwc-sinfo{flex:1;min-width:0}",
+    ".mwc-sname{font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".mwc-ssub{font-size:11px;line-height:1.35;color:#8e8e93}",
+    ".mwc-sbtn{flex:none;border:0 !important;border-radius:9px;padding:6px 9px;font:600 12px system-ui,sans-serif;cursor:pointer;background:rgba(120,120,128,.32) !important;color:#fff !important}",
+    ".mwc-sbtn.red{background:rgba(255,59,48,.2) !important;color:#ff6961 !important}",
+    ".mwc-sbtn.green{background:rgba(48,209,88,.2) !important;color:#30d158 !important}",
+    ".mwc-perm{display:flex;align-items:center;gap:10px;margin-top:9px;text-align:left;font-size:13.5px;color:#fff}",
+    ".mwc-perm input{width:18px;height:18px;flex:none;accent-color:#f5b301}",
     ".mwc-toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483500;padding:9px 16px;border-radius:999px;background:rgba(44,44,46,.96) !important;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:mwcPop .3s both;max-width:90vw;text-align:center}",
     /* call island + sheet */
     ".mwc-island{position:fixed;top:10px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000 !important;color:#fff;overflow:hidden;z-index:2147483200;opacity:0;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:width .55s cubic-bezier(.34,1.4,.5,1),margin-left .55s cubic-bezier(.34,1.4,.5,1),height .55s cubic-bezier(.34,1.4,.5,1),border-radius .55s,opacity .25s}",
@@ -549,7 +597,7 @@
     ok.addEventListener("click", function () { closeOv(ov); });
     return ov;
   }
-  function adminTag(role){var isMod=role==="mod",t=$("span",isMod?"mwc-mod":"mwc-adm");t.appendChild(icon(isMod?P.shield:P.star,9));t.appendChild(document.createTextNode(isMod?"MOD":"OWNER"));return t}
+  function adminTag(role,label){var isMod=role==="mod",t=$("span",isMod?"mwc-mod":"mwc-adm");t.appendChild(icon(isMod?P.shield:P.star,9));t.appendChild(document.createTextNode(isMod?(clean(label,16).trim()||"MOD"):"OWNER"));return t}
   function mutedTag(){return $("span","mwc-muted-tag","MUTED")}
   function openProfile(did) {
     did = did || S.did;
@@ -661,7 +709,7 @@
       staffButton.addEventListener("click", function () {
         closeOv(ov);
         if (S.admin) {
-          S.admin = false; S.owner = false; S.mod = false; S.name = ""; S.renaming = false;
+          S.admin = false; S.owner = false; S.mod = false; S.proof = ""; S.perms = {}; S.staffLabel = ""; S.staffUser = ""; lsSet("mwc-sp", ""); S.name = ""; S.renaming = false;
           lsSet("mwc-adm", ""); lsSet("mwc-mod", ""); lsSet("mwc-name", "");
           trackPresence(); renderGate(); renderHead(); renderMeta(); renderSide(); renderList(); updateComposer();
         } else {
@@ -670,10 +718,15 @@
           renderGate();
         }
       });
+      if (S.owner) {
+        var panelBtn = $("button", "mwc-primary gold", "Staff panel"); panelBtn.type = "button";
+        panelBtn.addEventListener("click", function () { closeOv(ov); staffPanel(); });
+        card.appendChild(panelBtn);
+      }
       card.appendChild(staffButton);
     }
 
-    if (S.admin && !self) {
+    if (anyMod() && !self) {
       var mod = $("button", "mwc-primary ghost", "Moderate profile");
       mod.type = "button";
       mod.addEventListener("click", function () { closeOv(ov); modDialog(did, peer.name || "User"); });
@@ -688,7 +741,7 @@
   }
   var historyEpoch = 0;
   function onForceClear(p) {
-    if (!p || !(p.proof === ADMIN_HASH || p.proof === MOD_HASH)) return;
+    var _fa = p && staffOf(p.proof); if (!_fa || !_fa.perms.clearChat) return;
     historyEpoch++;
     S.threads.global.msgs = [];
     S.threads.global.unread = 0;
@@ -828,9 +881,9 @@
     });
   }
   function forceClearChat() {
-    if (!S.admin || !S.ready || !S.sb || S.clearingChat) return;
+    if (!can("clearChat") || !S.ready || !S.sb || S.clearingChat) return;
     if (!window.confirm("Permanently delete the saved public chat history for everyone? This cannot be undone.")) return;
-    var proof = S.owner ? ADMIN_HASH : MOD_HASH;
+    var proof = S.proof;
     var role = S.owner ? "owner" : "mod";
     S.clearingChat = true;
     S.sb.rpc("mwc_force_clear_chat", {
@@ -1138,15 +1191,15 @@
     var ic2 = $("div", "mwc-gicon"); ic2.appendChild(icon(P.chat, 34));
     g.appendChild(ic2);
     g.appendChild($("h2", "", "Choose a name"));
-    g.appendChild($("p", "", "This is how everyone on the site will see you in Minason Chat."));
+    g.appendChild($("p", "", S.admin ? "You are logged in as staff. Pick the name everyone will see you as in Minason Chat." : "This is how everyone on the site will see you in Minason Chat."));
     var inp = $("input", "mwc-input");
-    inp.type = "text"; inp.maxLength = 20; inp.placeholder = "Your name"; inp.value = (S.name && !S.admin) ? S.name : (S.admin ? "" : "");
+    inp.type = "text"; inp.maxLength = 20; inp.placeholder = "Your name"; inp.value = S.name || S.prefill || "";
     var err = $("div", "mwc-err", "");
     var go = $("button", "mwc-primary", "Continue"); go.type = "button";
     function submit() {
       var n = clean(inp.value.replace(/\s+/g, " ").trim(), 20);
       if (n.length < 2) { shake(inp); err.textContent = "Names need at least 2 characters."; return; }
-      if (reserved(n) && !S.admin) { shake(inp); err.textContent = "That name is reserved."; return; }
+      if (reserved(n) && !S.owner && normName(n) !== normName(S.staffUser || "")) { shake(inp); err.textContent = "That name is reserved."; return; }
       if(profileLocked(S.did)&&!S.owner){shake(inp);err.textContent="Your username is locked by staff.";return}
       if(S.name&&!S.owner&&!canChangeUsername()){shake(inp);err.textContent="You have used all 3 username changes in the last 24 hours. An OWNER can reset your limit.";return}
       if(S.name&&n===S.name){S.renaming=false;renderGate();return}var oldName=S.name;if(oldName)rememberUsername(oldName,!S.owner);S.name=n;S.renaming=false;lsSet("mwc-name",n);saveProfile();
@@ -1159,13 +1212,13 @@
     if (S.admin) {
       var lo = $("button", "mwc-link dim", "Log out of staff"); lo.type = "button";
       lo.addEventListener("click", function () {
-        S.admin = false; S.owner=false; S.mod=false; S.name = ""; S.renaming = false;
+        S.admin = false; S.owner = false; S.mod = false; S.proof = ""; S.perms = {}; S.staffLabel = ""; S.staffUser = ""; lsSet("mwc-sp", ""); S.name = ""; S.renaming = false;
         lsSet("mwc-adm", ""); lsSet("mwc-mod",""); lsSet("mwc-name", "");
         trackPresence(); renderGate(); renderHead(); renderMeta(); renderList(); updateComposer();
       });
       g.appendChild(lo);
     } else {
-      var la = $("button", "mwc-link", "Log in as OWNER / MOD"); la.type = "button";
+      var la = $("button", "mwc-link", "Staff login"); la.type = "button";
       la.addEventListener("click", function () { S.gateMode = "admin"; renderGate(); });
       g.appendChild(la);
     }
@@ -1182,7 +1235,7 @@
     var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.shield, 34));
     g.appendChild(ic);
     g.appendChild($("h2", "", "Staff login"));
-    g.appendChild($("p", "", "OWNER and MOD accounts can timeout users, manage profiles and clear public chat. OWNER also has site-block and username-limit controls."));
+    g.appendChild($("p", "", "Staff accounts get the moderation powers the OWNER gave them. After logging in you choose the name everyone sees."));
     var u = $("input", "mwc-input"); u.type = "text"; u.placeholder = "Username"; u.setAttribute("autocomplete", "off"); u.autocapitalize = "off";
     var pn = $("input", "mwc-input"); pn.type = "password"; pn.placeholder = "PIN"; pn.maxLength = 12; pn.setAttribute("inputmode", "numeric"); pn.setAttribute("autocomplete", "off");
     var err = $("div", "mwc-err", "");
@@ -1194,12 +1247,23 @@
       if (!un || !pin) { shake(go); err.textContent = "Enter your username and PIN."; return; }
       go.disabled = true;
       sha256("mwc-admin-v1|" + un + "|" + pin).then(function (h) {
+        /* always refresh the staff directory so a revoked account can't log in from a stale cache */
+        var pre = h === ADMIN_HASH ? Promise.resolve() : loadStaffDir();
+        return pre.then(function () { return h; });
+      }).then(function (h) {
         go.disabled = false;
-        if (h === ADMIN_HASH || h === MOD_HASH) {
-          S.admFails=0;S.owner=h===ADMIN_HASH;S.mod=h===MOD_HASH;S.admin=true;S.name=S.owner?ADMIN_NAME:MOD_NAME;S.renaming=false;S.gateMode="name";
-          lsSet("mwc-adm",S.owner?"1":"");lsSet("mwc-mod",S.mod?"1":"");lsSet("mwc-name",S.name);
-          delete S.sanc[S.did];persistSanc();trackPresence();renderGate();renderHead();renderMeta();renderSide();renderList();updateComposer();
-          toast(S.owner?"Logged in as OWNER":"Logged in as MOD");
+        var info = staffOf(h);
+        if (info) {
+          var prev = S.name;
+          S.admFails = 0; S.proof = h; S.owner = info.role === "owner"; S.mod = !S.owner; S.admin = true;
+          S.perms = info.perms; S.staffLabel = info.label; S.staffUser = info.user;
+          /* staff pick their own display name after logging in */
+          S.prefill = (prev && !reserved(prev)) ? prev : ""; S.name = ""; S.renaming = false; S.gateMode = "name";
+          lsSet("mwc-sp", h); lsSet("mwc-adm", ""); lsSet("mwc-mod", ""); lsSet("mwc-name", "");
+          delete S.sanc[S.did]; persistSanc(); trackPresence(); renderGate(); renderHead(); renderMeta(); renderSide(); renderList(); updateComposer();
+          toast(S.owner ? "Logged in as OWNER - choose your name" : "Logged in as " + (info.label || "MOD") + " - choose your name");
+        } else if (!STAFF.loaded && !S.sb) {
+          err.textContent = "Still connecting to chat. Try again in a moment."; shake(pn); pn.value = "";
         } else {
           S.admFails++;
           if (S.admFails >= 5) { S.admLock = Date.now() + 30000; S.admFails = 0; }
@@ -1224,7 +1288,7 @@
     if (!pd) { E.title.appendChild(document.createTextNode("Minason Chat")); }
     else {
       E.title.appendChild(document.createTextNode(dmName(pd)));
-      if (S.peers[pd] && S.peers[pd].adm) E.title.appendChild(adminTag(S.peers[pd].role));
+      if (S.peers[pd] && S.peers[pd].adm) E.title.appendChild(adminTag(S.peers[pd].role,S.peers[pd].label));
     }
     renderMeta();
     renderAccount();
@@ -1249,7 +1313,7 @@
     clear(E.accountName);
     E.accountName.appendChild($("span", "mwc-account-username", S.name || "Guest"));
     if (S.owner) E.accountName.appendChild(adminTag("owner"));
-    else if (S.mod) E.accountName.appendChild(adminTag("mod"));
+    else if (S.mod) E.accountName.appendChild(adminTag("mod",S.staffLabel));
     E.account.title = "Profile settings for " + (S.name || "Guest");
     E.account.setAttribute("aria-label", "Profile settings for " + (S.name || "Guest"));
   }
@@ -1260,11 +1324,17 @@
     clear(L);
     clear(E.sideHead);
     E.sideHead.appendChild($("div", "mwc-side-h", "Chats"));
-    if (S.admin) {
+    if (can("clearChat")) {
       var clearBtn = $("button", "mwc-clear-chat", "Clear public chat");
       clearBtn.type = "button";
       clearBtn.addEventListener("click", forceClearChat);
       E.sideHead.appendChild(clearBtn);
+    }
+    if (S.owner) {
+      var staffBtn = $("button", "mwc-clear-chat mwc-staff-btn", "Staff panel");
+      staffBtn.type = "button";
+      staffBtn.addEventListener("click", staffPanel);
+      E.sideHead.appendChild(staffBtn);
     }
     renderAccount();
     function row(key, name, sub, opts) {
@@ -1276,7 +1346,7 @@
       if (opts.online) av.appendChild($("i", opts.inCall ? "call" : ""));
       var tt = $("div", "mwc-tt");
       var tn = $("div", "mwc-tn", name);
-      if (opts.adm) tn.appendChild(adminTag(opts.role));
+      if (opts.adm) tn.appendChild(adminTag(opts.role,opts.label));
       if (opts.did && timedOut(opts.did)) tn.appendChild(mutedTag());
       tt.appendChild(tn); tt.appendChild($("div", "mwc-ts", sub));
       b.appendChild(av); b.appendChild(tt);
@@ -1286,7 +1356,7 @@
         var cb = $("button", "mwc-tact"); cb.type = "button"; cb.title = "Call " + name; cb.setAttribute("aria-label", "Call " + name); cb.appendChild(icon(P.phone, 14));
         cb.addEventListener("click", function (e) { e.stopPropagation(); startDm(opts.did); });
         b.appendChild(cb);
-        if (S.admin && !opts.adm) {
+        if (anyMod() && !opts.adm) {
           var mb = $("button", "mwc-tact mod"); mb.type = "button"; mb.title = "Moderate " + name; mb.setAttribute("aria-label", "Moderate " + name); mb.appendChild(icon(P.shield, 14));
           mb.addEventListener("click", function (e) { e.stopPropagation(); modDialog(opts.did, name); });
           b.appendChild(mb);
@@ -1307,7 +1377,7 @@
     if (!dids.length) L.appendChild($("div", "mwc-noone", "No one else is online right now. When someone joins you can message or call them here."));
     dids.forEach(function (d) {
       var pr = S.peers[d];
-      row("dm:" + d, pr.name, pr.inCall ? "In a call" : "Online", { did:d, online:true, inCall:pr.inCall, adm:pr.adm, role:pr.role });
+      row("dm:" + d, pr.name, pr.inCall ? "In a call" : "Online", { did:d, online:true, inCall:pr.inCall, adm:pr.adm, role:pr.role, label:pr.label });
     });
     var past = Object.keys(S.threads).filter(function (k) { return k.indexOf("dm:") === 0 && !S.peers[k.slice(3)]; });
     if (past.length) {
@@ -1405,7 +1475,7 @@
     if (!text && !stk) return null;
     var mid = clean(p.mid, 40) || uid();
     if (S.seenMsg[mid]) return null;
-    var role=p.role==="owner"||p.role==="mod"?p.role:(p.adm===ADMIN_HASH?"owner":(p.adm===MOD_HASH?"mod":"user"));
+    var _si=staffOf(p.adm),role=_si?_si.role:"user";
     var adm=role!=="user";var name=clean(p.name,24)||"Guest";if(!adm&&reserved(name))name+=" (reserved)";
     var cachedProfile = S.profiles[did] || {};
     var incomingAvatar = typeof p.avatarData === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(p.avatarData) && p.avatarData.length <= 160000 ? p.avatarData : (cachedProfile.avatarData || "");
@@ -1457,7 +1527,7 @@
     if (!S.ready) { shake(E.input); return false; }
     var mid = uid();
     var rep = S.reply ? { mid: S.reply.mid, name: S.reply.name === "yourself" ? S.name : S.reply.name, text: S.reply.text } : null;
-    var role=S.owner?"owner":(S.mod?"mod":"user");var pl={mid:mid,did:S.did,name:S.name,avatarData:S.profile.avatarData||"",role:role,adm:S.owner?ADMIN_HASH:(S.mod?MOD_HASH:0),reply:rep,ts:now};
+    var role=S.owner?"owner":(S.mod?"mod":"user");var pl={mid:mid,did:S.did,name:S.name,avatarData:S.profile.avatarData||"",role:role,adm:S.admin?S.proof:0,reply:rep,ts:now};
     if (c.text) pl.text = c.text; else pl.sticker = c.sticker;
     if(pd){pl.to=pd;S.ch.send({type:"broadcast",event:"dm",payload:pl})}else{S.ch.send({type:"broadcast",event:"msg",payload:pl})}
     S.lastSend = now;
@@ -1480,8 +1550,8 @@
     }
     item("Reply", function () { setReply(m); });
     if (m.text) item("Copy text", function () { try { navigator.clipboard.writeText(m.text); toast("Copied"); } catch (e) {} });
-    if (S.admin && S.active === "global") item("Delete message", function () { deleteChatMessage(m.mid); }, "danger");
-    if (S.admin && !m.mine && !m.adm && m.did) item("Moderate " + snip(m.name, 14) + "\u2026", function () { modDialog(m.did, m.name); }, "gold");
+    if (can("deleteMessages") && S.active === "global") item("Delete message", function () { deleteChatMessage(m.mid); }, "danger");
+    if (anyMod() && !m.mine && !m.adm && m.did) item("Moderate " + snip(m.name, 14) + "\u2026", function () { modDialog(m.did, m.name); }, "gold");
     E.panel.appendChild(mn);
     var pr = E.panel.getBoundingClientRect();
     var x = ev.clientX - pr.left, y = ev.clientY - pr.top;
@@ -1557,15 +1627,15 @@
   }
 
   /* ---------- moderation ---------- */
-  function sendMod(o){if(!S.admin||!S.ready){toast("Not connected yet");return}o.proof=S.owner?ADMIN_HASH:MOD_HASH;o.id=uid();o.by=S.name;S.ch.send({type:"broadcast",event:"mod",payload:o});applyMod(o)}
+  function sendMod(o){if(!S.admin||!S.ready){toast("Not connected yet");return}o.proof=S.proof;o.id=uid();o.by=S.name;S.ch.send({type:"broadcast",event:"mod",payload:o});applyMod(o)}
   var pendingMessageDeletes = {};
   function deleteChatMessage(mid) {
     mid = clean(mid, 40);
-    if (!S.admin || !S.ready || !S.sb || !mid || pendingMessageDeletes[mid]) {
+    if (!can("deleteMessages") || !S.ready || !S.sb || !mid || pendingMessageDeletes[mid]) {
       if (!S.sb) toast("Chat database is not connected");
       return;
     }
-    var proof = S.owner ? ADMIN_HASH : MOD_HASH;
+    var proof = S.proof;
     var role = S.owner ? "owner" : "mod";
     pendingMessageDeletes[mid] = true;
     S.sb.rpc("mwc_force_delete_chat_message", {
@@ -1596,14 +1666,14 @@
     if (S.active === "global") renderList();
   }
   function applyMod(p){
-    if(!p||typeof p!=="object")return;var actorRole=p.proof===ADMIN_HASH?"owner":(p.proof===MOD_HASH?"mod":"");if(!actorRole)return;
+    if(!p||typeof p!=="object")return;var actor=staffOf(p.proof);if(!actor)return;var actorRole=actor.role;
     var id=clean(p.id,40);if(!id||S.seenMod[id])return;S.seenMod[id]=1;
     var act=String(p.act||""),tgt=clean(p.target,32),by=clean(p.by,24)||(actorRole==="owner"?"OWNER":"MOD"),reason=clean(p.reason,120).trim()||"No reason given",tname=clean(p.tname,24)||"Someone";
     var dur=Math.max(0,Math.min(+p.dur||0,31*DAY)),now=Date.now(),until=dur?now+dur:0;
-    if(act==="delete"){removeMsg(clean(p.mid,40),by);return}if(!tgt)return;
+    if(act==="delete"){if(!actor.perms.deleteMessages)return;removeMsg(clean(p.mid,40),by);return}if(!tgt)return;if(!actPermOK(actor,act))return;
     var targetRole=tgt===S.did?(S.owner?"owner":(S.mod?"mod":"user")):((S.peers[tgt]&&S.peers[tgt].role)||"user");
     if(targetRole==="owner"||(actorRole==="mod"&&targetRole==="mod"))return;
-    if((act==="site-block"||act==="name-override")&&actorRole!=="owner")return;var me=tgt===S.did;
+    var me=tgt===S.did;
     if(act==="timeout"||act==="mute"){
       var kinds=act==="timeout"?["to"]:(p.scope==="call"?["mk"]:(p.scope==="both"?["mc","mk"]:["mc"]));
       kinds.forEach(function(k){setSanc(tgt,k,{kind:k,until:until,dur:dur,by:by,reason:reason,tname:tname,ts:now})});
@@ -1634,11 +1704,11 @@
   function sendSync(){
     if(!S.admin||!S.ready)return;var list=[];
     Object.keys(S.sanc).forEach(function(d){var r=S.sanc[d]||{};["to","mc","mk","block"].forEach(function(k){var x=r[k];if(active(x)&&list.length<100)list.push({target:d,kind:k,until:x.until,by:x.by,reason:x.reason,tname:x.tname,dur:x.dur})});if((r.nameLocked||r.pfpLocked)&&list.length<100)list.push({target:d,kind:"profile",nameLocked:!!r.nameLocked,pfpLocked:!!r.pfpLocked})});
-    if(list.length)S.ch.send({type:"broadcast",event:"modsync",payload:{proof:S.owner?ADMIN_HASH:MOD_HASH,list:list}});
+    if(list.length)S.ch.send({type:"broadcast",event:"modsync",payload:{proof:S.proof,list:list}});
   }
   function onSync(p){
-    if(!p||(p.proof!==ADMIN_HASH&&p.proof!==MOD_HASH)||!Array.isArray(p.list))return;var senderRole=p.proof===ADMIN_HASH?"owner":"mod";
-    p.list.slice(0,100).forEach(function(x){var t=clean(x.target,32),k=x.kind;if(!t)return;var tr=t===S.did?(S.owner?"owner":(S.mod?"mod":"user")):((S.peers[t]&&S.peers[t].role)||"user");if(tr==="owner"||(senderRole==="mod"&&tr==="mod"))return;if(t===S.did&&(S.owner||(S.mod&&senderRole==="mod")))return;
+    var sender=p&&staffOf(p.proof);if(!sender||!Array.isArray(p.list))return;var senderRole=sender.role;
+    p.list.slice(0,100).forEach(function(x){var t=clean(x.target,32),k=x.kind;if(!t)return;if(!sender.perms[k==="profile"?"profiles":(k==="block"?"siteBlock":"timeout")])return;var tr=t===S.did?(S.owner?"owner":(S.mod?"mod":"user")):((S.peers[t]&&S.peers[t].role)||"user");if(tr==="owner"||(senderRole==="mod"&&tr==="mod"))return;if(t===S.did&&(S.owner||(S.mod&&senderRole==="mod")))return;
       if(k==="profile"){S.sanc[t]=S.sanc[t]||{};S.sanc[t].nameLocked=!!x.nameLocked;S.sanc[t].pfpLocked=!!x.pfpLocked;if(t===S.did){persistSanc();saveProfile()}return}
       if(k!=="to"&&k!=="mc"&&k!=="mk"&&k!=="block")return;var until=+x.until||0;if(until&&until<=Date.now())return;var had=!!(S.sanc[t]&&active(S.sanc[t][k]));
       setSanc(t,k,{kind:k,until:until,dur:+x.dur||0,by:clean(x.by,24)||senderRole.toUpperCase(),reason:clean(x.reason,120)||"No reason given",tname:clean(x.tname,24),ts:Date.now()});
@@ -1649,8 +1719,8 @@
     if(!S.admin||!did)return;var targetRole=S.peers[did]&&S.peers[did].role;if(targetRole==="owner"||(S.mod&&targetRole==="mod")){toast("Your role cannot moderate this staff account");return}
     var card=$("div","mwc-card"),ic=$("div","mwc-gicon"+(S.mod?" modblue":" gold"));ic.appendChild(icon(P.shield,26));card.appendChild(ic);card.appendChild($("h3","","Moderate "+name));
     function fld(label,el){var l=$("label","mwc-fld",label);l.appendChild(el);card.appendChild(l);return l}
-    var act=$("select"),opts=[["timeout","Timeout (chat + calls)"],["rename","Force change name"],["profile-lock","Lock name and profile photo"],["profile-unlock","Unlock name and profile photo"],["remove-pfp","Remove profile photo"],["clear","Remove restrictions"]];
-    if(S.owner){opts.push(["name-override","Reset username-change limit"]);opts.push(["site-block","Block from site (OWNER only)"])}
+    var act=$("select"),opts=[["timeout","Timeout (chat + calls)","timeout"],["rename","Force change name","rename"],["profile-lock","Lock name and profile photo","profiles"],["profile-unlock","Unlock name and profile photo","profiles"],["remove-pfp","Remove profile photo","profiles"],["clear","Remove restrictions","timeout"],["name-override","Reset username-change limit","usernameReset"],["site-block","Block from site","siteBlock"]].filter(function(o){return can(o[2])});
+    if(!opts.length){toast("Your role has no moderation permissions");return}
     opts.forEach(function(o){var op=$("option","",o[1]);op.value=o[0];act.appendChild(op)});
     var dur=$("select");[[60000,"1 minute"],[300000,"5 minutes"],[600000,"10 minutes"],[1800000,"30 minutes"],[3600000,"1 hour"],[21600000,"6 hours"],[DAY,"1 day"],[0,"Until I remove it"]].forEach(function(o){var op=$("option","",o[1]);op.value=String(o[0]);dur.appendChild(op)});dur.value="300000";
     var reason=$("input");reason.type="text";reason.maxLength=120;reason.placeholder="Reason (they will see this)";
@@ -1660,8 +1730,127 @@
     act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="rename"){var n=clean(nn.value.replace(/\s+/g," ").trim(),20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
   }
 
+  /* ---------- staff directory + owner panel ---------- */
+  function loadStaffDir() {
+    if (!S.sb) { revalidateSelf(); return Promise.resolve(false); }
+    return S.sb.rpc("mwc_staff_directory").then(function (res) {
+      if (res && res.error) throw res.error;
+      var d = {};
+      (Array.isArray(res.data) ? res.data : []).forEach(function (r) {
+        var pr = String(r && r.proof || "");
+        if (!/^[a-f0-9]{64}$/.test(pr)) return;
+        d[pr] = { role: "mod", label: clean(r.role_label, 16).trim() || "MOD", user: clean(r.username, 24), perms: normPerms(r.perms) };
+      });
+      STAFF.dir = d; STAFF.loaded = true;
+      revalidateSelf();
+      if (S.ch && S.ready) { try { onPresence(); } catch (e) {} }
+      return true;
+    }).catch(function (e) {
+      console.warn("Minason Chat staff directory unavailable:", e && e.message ? e.message : e);
+      revalidateSelf();
+      return false;
+    });
+  }
+  function revalidateSelf() {
+    if (!S.admin || S.owner) return;
+    var info = staffOf(S.proof);
+    if (!info) {
+      S.admin = false; S.mod = false; S.owner = false; S.proof = ""; S.perms = {}; S.staffLabel = ""; S.staffUser = ""; lsSet("mwc-sp", "");
+      if (reserved(S.name)) { S.name = ""; lsSet("mwc-name", ""); }
+      try { trackPresence(); renderGate(); renderHead(); renderMeta(); renderSide(); renderList(); updateComposer(); } catch (e) {}
+      try { notice("Staff access removed", [["Status", "Your staff role was removed by the OWNER"]], "red"); } catch (e) {}
+      return;
+    }
+    S.mod = true; S.perms = info.perms; S.staffLabel = info.label; S.staffUser = info.user;
+    try { renderAccount(); renderSide(); } catch (e) {}
+  }
+  function permSummary(perms) {
+    var on = ALL_PERMS.filter(function (x) { return perms && perms[x[0]] === true; }).map(function (x) { return x[1]; });
+    return on.length ? on.join(", ") : "No permissions";
+  }
+  function staffPanel() {
+    if (!S.owner) { toast("Only the OWNER can manage staff"); return; }
+    if (!S.sb) { toast("Chat database is not connected yet"); return; }
+    var card = $("div", "mwc-card mwc-staffcard"), ov = overlay(card), rows = [];
+    function ownerRpc(name, args) {
+      args = args || {}; args.p_owner_proof = S.proof;
+      return S.sb.rpc(name, args).then(function (r) { if (r && r.error) throw r.error; return r.data; });
+    }
+    function changed() {
+      loadStaffDir();
+      if (S.ch && S.ready) { try { S.ch.send({ type: "broadcast", event: "staffsync", payload: { t: Date.now() } }); } catch (e) {} }
+    }
+    function fail(e) { toast("Staff panel: " + String(e && e.message || e || "error").slice(0, 120)); }
+    function load() {
+      ownerRpc("mwc_staff_list").then(function (d) { rows = Array.isArray(d) ? d : []; showList(); }).catch(function (e) {
+        clear(card); card.appendChild($("h3", "", "Staff panel"));
+        card.appendChild($("p", "mwc-profile-note", "Couldn't load staff accounts. Run the Supabase migration 20261208120000_mwc_staff_roles.sql first. (" + String(e && e.message || e).slice(0, 100) + ")"));
+        var c = $("button", "mwc-primary ghost", "Close"); c.type = "button"; c.addEventListener("click", function () { closeOv(ov); }); card.appendChild(c);
+      });
+    }
+    function showList() {
+      clear(card);
+      var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.shield, 26)); card.appendChild(ic);
+      card.appendChild($("h3", "", "Staff panel"));
+      card.appendChild($("p", "mwc-profile-note", "Create staff roles with their own username, PIN and permissions. Revoke or restore access any time."));
+      var list = $("div", "mwc-slist");
+      if (!rows.length) list.appendChild($("div", "mwc-ssub", "No staff accounts yet."));
+      rows.forEach(function (r) {
+        var row = $("div", "mwc-srow" + (r.active ? "" : " off"));
+        var info = $("div", "mwc-sinfo");
+        info.appendChild($("div", "mwc-sname", r.username + " \u00b7 " + (r.role_label || "MOD") + (r.active ? "" : " (revoked)")));
+        info.appendChild($("div", "mwc-ssub", permSummary(r.perms)));
+        row.appendChild(info);
+        var ed = $("button", "mwc-sbtn", "Edit"); ed.type = "button"; ed.addEventListener("click", function () { showForm(r); });
+        var tg = $("button", "mwc-sbtn " + (r.active ? "red" : "green"), r.active ? "Remove" : "Add back"); tg.type = "button";
+        tg.addEventListener("click", function () {
+          tg.disabled = true;
+          ownerRpc("mwc_staff_set_active", { p_username: r.username, p_active: !r.active }).then(function () { changed(); toast(r.active ? r.username + " lost their staff role" : r.username + " has their staff role back"); load(); }).catch(function (e) { tg.disabled = false; fail(e); });
+        });
+        row.appendChild(ed); row.appendChild(tg); list.appendChild(row);
+      });
+      card.appendChild(list);
+      var add = $("button", "mwc-primary gold", "+ New staff account"); add.type = "button"; add.style.marginTop = "12px";
+      add.addEventListener("click", function () { showForm(null); });
+      var close = $("button", "mwc-primary ghost", "Close"); close.type = "button"; close.style.marginTop = "8px";
+      close.addEventListener("click", function () { closeOv(ov); });
+      card.appendChild(add); card.appendChild(close);
+    }
+    function showForm(r) {
+      clear(card);
+      card.appendChild($("h3", "", r ? "Edit " + r.username : "New staff account"));
+      function fld(label, el) { var l = $("label", "mwc-fld", label); l.appendChild(el); card.appendChild(l); return el; }
+      var un = $("input"); un.type = "text"; un.maxLength = 24; un.placeholder = "Login username"; un.autocomplete = "off"; un.autocapitalize = "off"; if (r) { un.value = r.username; un.disabled = true; }
+      var pin = $("input"); pin.type = "password"; pin.maxLength = 12; pin.placeholder = r ? "Leave blank to keep the current PIN" : "PIN (4-12 digits)"; pin.setAttribute("inputmode", "numeric"); pin.autocomplete = "off";
+      var lab = $("input"); lab.type = "text"; lab.maxLength = 16; lab.placeholder = "Role name (e.g. MOD, HELPER)"; lab.value = r ? (r.role_label || "MOD") : "MOD";
+      fld("Username", un); fld(r ? "New PIN" : "PIN", pin); fld("Role name", lab);
+      var perms = r ? normPerms(r.perms) : normPerms(DEFAULT_MOD_PERMS), boxes = {};
+      var ph = $("div", "mwc-fld", "Permissions"); card.appendChild(ph);
+      ALL_PERMS.forEach(function (x) {
+        var l = $("label", "mwc-perm"), c = $("input"); c.type = "checkbox"; c.checked = !!perms[x[0]]; boxes[x[0]] = c;
+        l.appendChild(c); l.appendChild($("span", "", x[1])); card.appendChild(l);
+      });
+      var err = $("div", "mwc-err", ""); card.appendChild(err);
+      var btns = $("div", "mwc-btnrow"), cancel = $("button", "mwc-primary ghost", "Back"), save = $("button", "mwc-primary gold", "Save");
+      cancel.type = save.type = "button"; btns.appendChild(cancel); btns.appendChild(save); card.appendChild(btns);
+      cancel.addEventListener("click", showList);
+      save.addEventListener("click", function () {
+        var u = un.value.trim().toLowerCase(), pn = pin.value.trim(), lb = clean(lab.value, 16).trim() || "MOD";
+        if (!/^[a-z0-9_.-]{2,24}$/.test(u)) { shake(un); err.textContent = "Username: 2-24 letters, numbers, . _ -"; return; }
+        if (u === normName(ADMIN_NAME) || u === ADMIN_NAME) { shake(un); err.textContent = "That username is reserved for the OWNER."; return; }
+        if (!r || pn) { if (!/^[0-9]{4,12}$/.test(pn)) { shake(pin); err.textContent = "PIN must be 4-12 digits."; return; } }
+        var pp = {}; ALL_PERMS.forEach(function (x) { pp[x[0]] = !!boxes[x[0]].checked; });
+        save.disabled = true;
+        (pn ? sha256("mwc-admin-v1|" + u + "|" + pn) : Promise.resolve("")).then(function (proof) {
+          return ownerRpc("mwc_staff_upsert", { p_username: u, p_proof: proof, p_role_label: lb, p_perms: pp });
+        }).then(function () { changed(); toast("Saved " + u); load(); }).catch(function (e) { save.disabled = false; err.textContent = String(e && e.message || e).slice(0, 120); });
+      });
+    }
+    load();
+  }
+
     /* ---------- presence ---------- */
-  function trackPresence(){if(S.ch&&S.ready){try{S.ch.track({did:S.did,name:S.name||"",role:S.owner?"owner":(S.mod?"mod":"user"),adm:S.owner?ADMIN_HASH:(S.mod?MOD_HASH:0),inCall:S.inCall,dm:S.callIsDm})}catch(e){}}}
+  function trackPresence(){if(S.ch&&S.ready){try{S.ch.track({did:S.did,name:S.name||"",role:S.owner?"owner":(S.mod?"mod":"user"),adm:S.admin?S.proof:0,inCall:S.inCall,dm:S.callIsDm})}catch(e){}}}
   function onPresence() {
     var st = S.ch.presenceState(), peers = {}, tabDid = {}, dids = {}, cc = 0;
     Object.keys(st).forEach(function (k) {
@@ -1672,7 +1861,7 @@
       if (m.inCall && !m.dm) cc++;
       var nm = clean(m.name, 24);
       if (did === S.did || !nm) return;
-      var role=m.role==="owner"||m.role==="mod"?m.role:(m.adm===ADMIN_HASH?"owner":(m.adm===MOD_HASH?"mod":"user")),adm=role!=="user";if(!adm&&reserved(nm))nm+=" (reserved)";peers[did]={did:did,name:nm,role:role,adm:adm,inCall:!!m.inCall};
+      var _si=staffOf(m.adm),role=_si?_si.role:"user",adm=role!=="user";if(!adm&&reserved(nm))nm+=" (reserved)";peers[did]={did:did,name:nm,role:role,adm:adm,label:_si?_si.label:"",inCall:!!m.inCall};
     });
     S.peers = peers; S.tabDid = tabDid;
     S.online = Object.keys(dids).length; S.callCount = cc;
@@ -1692,11 +1881,12 @@
         .on("broadcast", { event:"modsync" }, function(m){onSync(m.payload)})
         .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
         .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
+        .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
         .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:ADMIN_HASH})})
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
         .subscribe(function (status) {
-          if(status==="SUBSCRIBED"){S.ready=true;trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
+          if(status==="SUBSCRIBED"){S.ready=true;loadStaffDir();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready)loadStaffDir()},60000);trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.ready = false; }
           renderMeta(); renderSide();
         });
@@ -1900,13 +2090,13 @@
       var did = p === lp ? S.did : S.tabDid[p.identity];
       var peer = did && S.peers[did];
       var isAdm = p === lp ? S.admin : !!(peer && peer.adm);
-      var canMod = S.admin && p !== lp && !isAdm && !!did;
+      var canMod = anyMod() && p !== lp && !isAdm && !!did;
       var t = $("div", "mwc-tile" + (p.isSpeaking ? " speaking" : "") + (isAdm ? " isadm" : "") + (canMod ? " modable" : ""));
       var av = $("div", "mwc-av"); paintAvatar(av,nm,did);
       if (!p.isMicrophoneEnabled) { var mu = $("span", "mwc-muted"); mu.appendChild(icon(P.mic, 14, P.slash)); av.appendChild(mu); }
       t.appendChild(av);
       t.appendChild($("div", "mwc-nm", p === lp ? "You" : nm));
-      if(isAdm){var tg=$("div","mwc-hint");tg.appendChild(adminTag(p===lp?(S.owner?"owner":"mod"):(peer&&peer.role)));t.appendChild(tg)}
+      if(isAdm){var tg=$("div","mwc-hint");tg.appendChild(adminTag(p===lp?(S.owner?"owner":"mod"):(peer&&peer.role),p===lp?S.staffLabel:(peer&&peer.label)));t.appendChild(tg)}
       if(did&&timedOut(did)){var muted=$("div","mwc-hint");muted.appendChild(mutedTag());t.appendChild(muted)}
       else if (canMod) t.appendChild($("div", "mwc-hint", "Tap to moderate"));
       if (canMod) t.addEventListener("click", function () { modDialog(did, nm); });

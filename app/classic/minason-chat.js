@@ -470,6 +470,15 @@
     /* call island + sheet */
     ".mwc-island{position:fixed;top:10px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000 !important;color:#fff;overflow:hidden;z-index:2147483200;opacity:0;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:width .55s cubic-bezier(.34,1.4,.5,1),margin-left .55s cubic-bezier(.34,1.4,.5,1),height .55s cubic-bezier(.34,1.4,.5,1),border-radius .55s,opacity .25s}",
     ".mwc-island.ring{width:min(94vw,380px);margin-left:calc(min(94vw,380px) / -2);height:84px;border-radius:42px;opacity:1;pointer-events:auto}",
+    ".mwc-island.announce{width:min(94vw,380px);margin-left:calc(min(94vw,380px) / -2);height:78px;border-radius:24px;opacity:1;pointer-events:none}",
+    ".mwc-i-ann{display:none;height:100%;align-items:center;gap:12px;padding:0 16px;min-width:0}",
+    ".mwc-island.announce .mwc-i-ann{display:flex;animation:mwcFade .35s both}",
+    ".mwc-i-annicon{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:rgba(245,179,1,.18);color:#f5c542}",
+    ".mwc-i-anntext{flex:1;min-width:0;text-align:left}",
+    ".mwc-i-anntitle{font-size:12px;font-weight:800;letter-spacing:.06em;color:#f5c542;white-space:nowrap}",
+    ".mwc-i-annbody{margin-top:3px;font-size:13px;line-height:1.25;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
+    ".mwc-i-annbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#f5c542;transform-origin:left;animation:mwcAnnProgress linear both}",
+    "@keyframes mwcAnnProgress{from{transform:scaleX(1)}to{transform:scaleX(0)}}",
     ".mwc-island.live{width:176px;margin-left:-88px;opacity:1;pointer-events:auto;cursor:pointer}",
     ".mwc-i-ring,.mwc-i-live{display:none;height:100%;align-items:center}",
     ".mwc-island.ring .mwc-i-ring{display:flex;gap:12px;padding:0 18px 0 18px;animation:mwcFade .45s .12s both}",
@@ -1089,7 +1098,15 @@
     E.liveCnt = $("span", "", "1");
     cnt.appendChild(E.liveCnt);
     il.appendChild(E.liveTime); il.appendChild(cnt);
-    isl.appendChild(ir); isl.appendChild(il);
+    var ia = $("div", "mwc-i-ann");
+    var iai = $("div", "mwc-i-annicon"); iai.appendChild(icon(P.bell, 22));
+    var iat = $("div", "mwc-i-anntext");
+    E.annIslandTitle = $("div", "mwc-i-anntitle", "ANNOUNCEMENT");
+    E.annIslandBody = $("div", "mwc-i-annbody");
+    iat.appendChild(E.annIslandTitle); iat.appendChild(E.annIslandBody);
+    E.annIslandBar = $("div", "mwc-i-annbar");
+    ia.appendChild(iai); ia.appendChild(iat); ia.appendChild(E.annIslandBar);
+    isl.appendChild(ir); isl.appendChild(il); isl.appendChild(ia);
     isl.addEventListener("click", function () { if (isl.classList.contains("live")) openSheet(); });
     document.body.appendChild(isl);
 
@@ -1843,7 +1860,7 @@
     }
     function changed() {
       loadStaffDir();
-      if (S.ch && S.ready) { try { S.ch.send({ type: "broadcast", event: "staffsync", payload: { t: Date.now() } }); } catch (e) {} }
+      if (S.ch && S.ready) { try { S.ch.send({ type: "broadcast", event: "staffsync", payload: { id: id, body: text, from: S.name, label: S.owner ? "OWNER" : (S.staffLabel || "STAFF"), ts: Date.now(), duration: Number(dur.value || 10) * 1000 } }); } catch (e) {} }
     }
     function fail(e) { toast("Staff panel: " + String(e && e.message || e || "error").slice(0, 120)); }
     function load() {
@@ -1915,7 +1932,7 @@
   }
 
   /* ---------- server-wide announcements ---------- */
-  var ANN = { seen: {}, q: [], showing: false, armed: false, last: 0 };
+  var ANN = { seen: {}, q: [], current: null, timer: 0, armed: false, last: 0 };
   (function () { try { JSON.parse(lsGet("mwc-ann-seen") || "[]").forEach(function (i) { ANN.seen[String(i)] = 1; }); } catch (e) {} })();
   function annMarkSeen(id) {
     ANN.seen[String(id)] = 1;
@@ -1954,33 +1971,24 @@
     document.addEventListener("pointerdown", f, true); document.addEventListener("keydown", f, true);
   }
   function showNextAnnouncement() {
-    if (ANN.showing || !ANN.q.length) return;
-    var a = ANN.q.shift();
-    ANN.showing = true;
-    var card = $("div", "mwc-card mwc-anncard");
-    var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.bell, 28)); card.appendChild(ic);
-    card.appendChild($("div", "mwc-annkicker", "SERVER ANNOUNCEMENT"));
-    var from = $("div", "mwc-annfrom");
-    from.appendChild(document.createTextNode("From "));
-    from.appendChild($("b", "", a.from));
-    from.appendChild(document.createTextNode(" \u00b7 " + a.label));
-    card.appendChild(from);
-    card.appendChild($("div", "mwc-annbody", a.body));
-    card.appendChild($("div", "mwc-annts", new Date(a.ts).toLocaleString()));
-    var ok = $("button", "mwc-primary gold", "Got it"); ok.type = "button";
-    card.appendChild(ok);
-    var ov = $("div", "mwc mwc-ov mwc-annov");
-    ov.appendChild(card);
-    ["keydown", "keyup", "keypress"].forEach(function (ev) { ov.addEventListener(ev, function (e) { if (ev === "keydown" && (e.key === "Escape" || e.key === "Enter")) done(); e.stopPropagation(); }); });
-    function done() {
-      if (!ov.parentNode) return;
-      annMarkSeen(a.id); closeOv(ov); ANN.showing = false;
-      setTimeout(showNextAnnouncement, 250);
+    if (ANN.current || !ANN.q.length) return;
+    var a = ANN.current = ANN.q.shift();
+    if (E.annIslandTitle) E.annIslandTitle.textContent = "ANNOUNCEMENT · " + a.from;
+    if (E.annIslandBody) E.annIslandBody.textContent = a.body;
+    if (E.annIslandBar) {
+      E.annIslandBar.style.animation = "none";
+      E.annIslandBar.offsetHeight;
+      E.annIslandBar.style.animation = "mwcAnnProgress " + a.duration + "ms linear both";
     }
-    ok.addEventListener("click", done);
-    document.body.appendChild(ov);
-    try { ok.focus(); } catch (e) {}
+    setIsland();
     annSound();
+    clearTimeout(ANN.timer);
+    ANN.timer = setTimeout(function () {
+      annMarkSeen(a.id);
+      ANN.current = null;
+      setIsland();
+      setTimeout(showNextAnnouncement, 180);
+    }, a.duration);
   }
   function fetchAnnouncements() {
     if (!S.sb) return Promise.resolve();
@@ -1991,7 +1999,7 @@
       rows.forEach(function (r) {
         var id = String(r.id);
         if (ANN.seen[id] || ANN.q.some(function (x) { return x.id === id; })) return;
-        ANN.q.push({ id: id, body: annText(r.body, 500), from: clean(r.author_name, 24).trim() || "Staff", label: clean(r.author_label, 16).trim() || "STAFF", ts: Date.parse(r.created_at) || Date.now() });
+        ANN.q.push({ id: id, body: annText(r.body, 500), from: clean(r.author_name, 24).trim() || "Staff", label: clean(r.author_label, 16).trim() || "STAFF", ts: Date.parse(r.created_at) || Date.now(), duration: 10000 });
       });
       showNextAnnouncement();
     }).catch(function (e) { console.warn("Minason Chat announcements unavailable:", e && e.message ? e.message : e); });
@@ -2006,9 +2014,13 @@
       clear(card); armed = false;
       var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.bell, 26)); card.appendChild(ic);
       card.appendChild($("h3", "", "Server announcement"));
-      card.appendChild($("p", "mwc-profile-note", "Pops up for everyone on the site with a sound. It will say it is from " + S.name + " (" + (S.owner ? "OWNER" : (S.staffLabel || "STAFF")) + ")."));
+      card.appendChild($("p", "mwc-profile-note", "Shows in the call-notification island for everyone, then disappears automatically. Sender: " + S.name + " (" + (S.owner ? "OWNER" : (S.staffLabel || "STAFF")) + ")."));
       var ta = $("textarea", "mwc-ann-ta"); ta.maxLength = 500; ta.rows = 4; ta.placeholder = "Write your announcement\u2026"; ta.setAttribute("autocomplete", "off");
       card.appendChild(ta);
+      var durLabel = $("label", "mwc-ssub", "Display duration"); durLabel.style.display = "block"; durLabel.style.marginTop = "10px"; card.appendChild(durLabel);
+      var dur = $("select", "mwc-ann-ta"); dur.style.marginTop = "4px";
+      [[5,"5 seconds"],[10,"10 seconds (default)"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]].forEach(function (x) { var o = $("option"); o.value = String(x[0]); o.textContent = x[1]; if (x[0] === 10) o.selected = true; dur.appendChild(o); });
+      card.appendChild(dur);
       var cnt = $("div", "mwc-ssub", "0 / 500"); card.appendChild(cnt);
       var err = $("div", "mwc-err", ""); card.appendChild(err);
       var send = $("button", "mwc-primary gold", "Send to everyone"); send.type = "button"; send.style.marginTop = "8px";
@@ -2083,7 +2095,7 @@
         .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
         .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
         .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
-        .on("broadcast",{event:"announce"},function(){var n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;fetchAnnouncements()})
+        .on("broadcast",{event:"announce"},function(m){var p=m&&m.payload||{},n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;if(p.id&&p.body){var id=String(p.id);if(!ANN.seen[id]&&!ANN.q.some(function(x){return x.id===id})&&(!ANN.current||ANN.current.id!==id)){ANN.q.push({id:id,body:annText(p.body,500),from:clean(p.from,24).trim()||"Staff",label:clean(p.label,16).trim()||"STAFF",ts:Number(p.ts)||Date.now(),duration:Math.max(1000,Math.min(30000,Number(p.duration)||10000))});showNextAnnouncement()}}else fetchAnnouncements()})
         .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:ADMIN_HASH})})
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
@@ -2122,6 +2134,7 @@
   function setIsland() {
     var c = "mwc mwc-island";
     if (S.ring) c += " ring";
+    else if (ANN.current) c += " announce";
     else if (S.inCall && !S.sheetOpen) c += " live";
     E.island.className = c;
   }

@@ -40,9 +40,10 @@
     ["deleteMessages", "Delete chat messages"],
     ["clearChat", "Clear the public chat"],
     ["siteBlock", "Block users from the site"],
-    ["usernameReset", "Reset username-change limit"]
+    ["usernameReset", "Reset username-change limit"],
+    ["announce", "Send server-wide announcements"]
   ];
-  var DEFAULT_MOD_PERMS = { timeout: true, rename: true, profiles: true, deleteMessages: true, clearChat: true, siteBlock: false, usernameReset: false };
+  var DEFAULT_MOD_PERMS = { timeout: true, rename: true, profiles: true, deleteMessages: true, clearChat: true, siteBlock: false, usernameReset: false, announce: false };
   var ACT_PERM = { timeout: "timeout", mute: "timeout", clear: "timeout", rename: "rename", "profile-lock": "profiles", "profile-unlock": "profiles", "remove-pfp": "profiles", "site-block": "siteBlock", "name-override": "usernameReset" };
   var STAFF = { dir: {}, loaded: false, timer: 0 };
   function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -66,6 +67,7 @@
     chat: "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
     phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",
     x: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+    bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
     send: "M12 4l-6.5 6.5 1.4 1.4L11 7.8V20h2V7.8l4.1 4.1 1.4-1.4z",
     mic: "M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
     slash: "M4.27 3L3 4.27l16.73 16.73L21 19.73z",
@@ -247,7 +249,7 @@
     inCall: false, joining: false, room: null, callStart: 0, timer: 0, callIsDm: false,
     ring: null, ringTimer: 0, dismissed: {}, lastSend: 0, sheetOpen: false, needAudio: false,
     sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false,
-    pk: { prov: "", kind: "stickers", q: "", gen: 0, timer: 0 }, syncTimer: 0
+    pk: { prov: "", kind: "stickers", q: "", gen: 0, timer: 0, fav: false }, syncTimer: 0
   };
   (function restoreStaff() {
     var sp = lsGet("mwc-sp");
@@ -282,7 +284,7 @@
     ".mwc-panel.open{opacity:1;transform:none;pointer-events:auto}",
     /* sidebar */
     ".mwc-side{flex:none;width:224px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18);transition:transform .35s cubic-bezier(.34,1.2,.5,1)}",
-    ".mwc-side-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:15px 10px 8px 16px;flex:none}",
+    ".mwc-side-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:15px 10px 8px 16px;flex:none}",
     ".mwc-side-head .mwc-side-h{padding:0}",
     ".mwc-account{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:8px;padding:10px;border:1px solid rgba(255,255,255,.1) !important;border-radius:15px;background:rgba(255,255,255,.06) !important;color:#fff !important;text-align:left;cursor:pointer;flex:none}",
     ".mwc-account:hover{background:rgba(255,255,255,.11) !important;border-color:rgba(255,255,255,.18) !important}",
@@ -394,7 +396,7 @@
     /* picker */
     ".mwc-pick{display:none;flex-direction:column;height:272px;margin:0 8px 4px;padding:8px;border-radius:18px;background:rgba(44,44,46,.9);border:1px solid rgba(255,255,255,.08)}",
     ".mwc-pick.on{display:flex}",
-    ".mwc-pr{display:flex;align-items:center;gap:6px;margin-bottom:6px}",
+    ".mwc-pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}",
     ".mwc-chip{flex:none;padding:5px 11px;border-radius:999px;border:0 !important;background:rgba(120,120,128,.3) !important;color:#fff !important;font-size:12px;font-weight:600;cursor:pointer}",
     ".mwc-chip.on{background:#0a84ff !important}",
     ".mwc-pq{flex:1;min-width:0;height:30px;border-radius:15px;border:1px solid rgba(255,255,255,.1) !important;background:rgba(118,118,128,.24) !important;color:#fff !important;padding:0 12px !important;font-size:13px !important;outline:none !important}",
@@ -439,6 +441,18 @@
     ".mwc-btnrow .mwc-primary{height:42px;font-size:15px}",
     ".mwc-primary.ghost{background:rgba(120,120,128,.32) !important}",
     ".mwc-primary.red{background:#ff3b30 !important}",
+    ".mwc-fav{position:absolute;top:3px;right:3px;z-index:2;width:22px;height:22px;display:grid;place-items:center;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1;opacity:0;cursor:pointer;transition:opacity .12s}",
+    ".mwc-pi:hover .mwc-fav,.mwc-fav.on,.mwc-fav:focus{opacity:1}",
+    ".mwc-fav.on{color:#ffd23f}",
+    "@media (hover:none){.mwc-fav{opacity:.85}}",
+    ".mwc-annov{z-index:2147483600}",
+    ".mwc-anncard{width:min(380px,100%);max-height:88vh;overflow:auto}",
+    ".mwc-annkicker{margin-top:2px;font:800 11px system-ui,sans-serif;letter-spacing:.12em;color:#f5c542}",
+    ".mwc-annfrom{margin-top:8px;font-size:15px;color:#fff}",
+    ".mwc-annfrom b{color:#f5c542}",
+    ".mwc-annbody{margin:12px 0 4px;padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font-size:16px;line-height:1.45;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto}",
+    ".mwc-annts{margin:6px 0 12px;font-size:11px;color:#8e8e93}",
+    ".mwc-ann-ta{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1) !important;background:rgba(118,118,128,.24) !important;color:#fff !important;font:15px system-ui,sans-serif;outline:none;resize:vertical}",
     ".mwc-staff-btn{margin-left:6px;border-color:rgba(245,179,1,.35);background:rgba(245,179,1,.14);color:#f5c542}",
     ".mwc-staffcard{width:min(420px,100%);max-height:90vh;overflow:auto}",
     ".mwc-slist{max-height:min(44vh,340px);overflow:auto;margin-top:8px}",
@@ -718,6 +732,11 @@
           renderGate();
         }
       });
+      if (can("announce")) {
+        var annBtn2 = $("button", "mwc-primary gold", "Send announcement"); annBtn2.type = "button";
+        annBtn2.addEventListener("click", function () { closeOv(ov); announcePanel(); });
+        card.appendChild(annBtn2);
+      }
       if (S.owner) {
         var panelBtn = $("button", "mwc-primary gold", "Staff panel"); panelBtn.type = "button";
         panelBtn.addEventListener("click", function () { closeOv(ov); staffPanel(); });
@@ -986,16 +1005,18 @@
     E.chipTenor = $("button", "mwc-chip", "Tenor"); E.chipTenor.type = "button";
     E.chipStk = $("button", "mwc-chip", "Stickers"); E.chipStk.type = "button";
     E.chipGif = $("button", "mwc-chip", "GIFs"); E.chipGif.type = "button";
-    E.chipGiphy.addEventListener("click", function () { S.pk.prov = "giphy"; pickLoad(); });
-    E.chipTenor.addEventListener("click", function () { S.pk.prov = "tenor"; pickLoad(); });
-    E.chipStk.addEventListener("click", function () { S.pk.kind = "stickers"; pickLoad(); });
-    E.chipGif.addEventListener("click", function () { S.pk.kind = "gifs"; pickLoad(); });
+    E.chipFav = $("button", "mwc-chip", "\u2605"); E.chipFav.type = "button"; E.chipFav.title = "Favorites"; E.chipFav.setAttribute("aria-label", "Favorites");
+    E.chipFav.addEventListener("click", function () { S.pk.fav = true; pickLoad(); });
+    E.chipGiphy.addEventListener("click", function () { S.pk.fav = false; S.pk.prov = "giphy"; pickLoad(); });
+    E.chipTenor.addEventListener("click", function () { S.pk.fav = false; S.pk.prov = "tenor"; pickLoad(); });
+    E.chipStk.addEventListener("click", function () { S.pk.fav = false; S.pk.kind = "stickers"; pickLoad(); });
+    E.chipGif.addEventListener("click", function () { S.pk.fav = false; S.pk.kind = "gifs"; pickLoad(); });
     E.pq = $("input", "mwc-pq"); E.pq.type = "text"; E.pq.placeholder = "Search\u2026"; E.pq.setAttribute("autocomplete", "off");
     E.pq.addEventListener("input", function () {
       clearTimeout(S.pk.timer);
       S.pk.timer = setTimeout(function () { S.pk.q = E.pq.value.trim(); pickLoad(); }, 400);
     });
-    pr.appendChild(E.chipGiphy); pr.appendChild(E.chipTenor); pr.appendChild(E.chipStk); pr.appendChild(E.chipGif); pr.appendChild(E.pq);
+    pr.appendChild(E.chipFav); pr.appendChild(E.chipGiphy); pr.appendChild(E.chipTenor); pr.appendChild(E.chipStk); pr.appendChild(E.chipGif); pr.appendChild(E.pq);
     E.pgrid = $("div", "mwc-pg");
     var pl = $("div", "mwc-pl");
     E.plink = $("input", "mwc-pq"); E.plink.type = "text"; E.plink.placeholder = "Or paste a giphy.com / tenor.com image link"; E.plink.setAttribute("autocomplete", "off");
@@ -1330,6 +1351,12 @@
       clearBtn.addEventListener("click", forceClearChat);
       E.sideHead.appendChild(clearBtn);
     }
+    if (can("announce")) {
+      var annBtn = $("button", "mwc-clear-chat mwc-staff-btn", "Announce");
+      annBtn.type = "button";
+      annBtn.addEventListener("click", announcePanel);
+      E.sideHead.appendChild(annBtn);
+    }
     if (S.owner) {
       var staffBtn = $("button", "mwc-clear-chat mwc-staff-btn", "Staff panel");
       staffBtn.type = "button";
@@ -1550,6 +1577,7 @@
     }
     item("Reply", function () { setReply(m); });
     if (m.text) item("Copy text", function () { try { navigator.clipboard.writeText(m.text); toast("Copied"); } catch (e) {} });
+    if (m.sticker && okSticker(m.sticker)) item(favHas(m.sticker) ? "Remove from favorites" : "Add to favorites", function () { var on = favToggle(m.sticker, m.sticker); toast(on ? "Added to favorites" : "Removed from favorites"); });
     if (can("deleteMessages") && S.active === "global") item("Delete message", function () { deleteChatMessage(m.mid); }, "danger");
     if (anyMod() && !m.mine && !m.adm && m.did) item("Moderate " + snip(m.name, 14) + "\u2026", function () { modDialog(m.did, m.name); }, "gold");
     E.panel.appendChild(mn);
@@ -1577,6 +1605,42 @@
     E.callBtn.style.opacity = cb ? ".45" : "";
   }
 
+  /* ---------- GIF / sticker favorites (saved on this device) ---------- */
+  var FAV_KEY = "mwc-favs", FAV_MAX = 120;
+  function favList() {
+    try {
+      var a = JSON.parse(lsGet(FAV_KEY) || "[]");
+      return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.u === "string" && okSticker(x.u); }).slice(0, FAV_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function favHas(u) { return favList().some(function (x) { return x.u === u; }); }
+  function favToggle(u, t) {
+    if (!u || !okSticker(u)) return false;
+    var a = favList(), i = -1, on;
+    a.forEach(function (x, k) { if (x.u === u) i = k; });
+    if (i >= 0) { a.splice(i, 1); on = false; }
+    else { a.unshift({ u: u, t: (t && okSticker(t)) ? t : u }); if (a.length > FAV_MAX) a.length = FAV_MAX; on = true; }
+    lsSet(FAV_KEY, JSON.stringify(a));
+    return on;
+  }
+  function pickItem(it) {
+    var b = $("button", "mwc-pi"); b.type = "button";
+    var im = $("img"); im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.src = it.thumb || it.url;
+    b.appendChild(im);
+    var st = $("span", "mwc-fav" + (favHas(it.url) ? " on" : ""), "\u2605");
+    st.setAttribute("role", "button"); st.setAttribute("aria-label", "Favorite"); st.title = "Favorite";
+    st.addEventListener("click", function (e) {
+      e.stopPropagation(); e.preventDefault();
+      var on = favToggle(it.url, it.thumb);
+      st.classList.toggle("on", on);
+      toast(on ? "Added to favorites" : "Removed from favorites");
+      if (S.pk.fav && !on) pickLoad();
+    });
+    b.appendChild(st);
+    b.addEventListener("click", function () { if (sendOut({ sticker: it.url })) togglePick(false); });
+    return b;
+  }
+
   /* ---------- stickers picker ---------- */
   function togglePick(on) {
     S.pickOpen = !!on && !lockInfo();
@@ -1589,19 +1653,26 @@
     E.chipGiphy.style.display = pv.indexOf("giphy") >= 0 ? "" : "none";
     E.chipTenor.style.display = pv.indexOf("tenor") >= 0 ? "" : "none";
     if (pv.length && pv.indexOf(S.pk.prov) < 0) S.pk.prov = pv[0];
-    E.chipGiphy.classList.toggle("on", S.pk.prov === "giphy");
-    E.chipTenor.classList.toggle("on", S.pk.prov === "tenor");
-    E.chipStk.classList.toggle("on", S.pk.kind === "stickers");
-    E.chipGif.classList.toggle("on", S.pk.kind === "gifs");
-    E.pq.style.display = pv.length ? "" : "none";
+    E.chipFav.classList.toggle("on", !!S.pk.fav);
+    E.chipGiphy.classList.toggle("on", !S.pk.fav && S.pk.prov === "giphy");
+    E.chipTenor.classList.toggle("on", !S.pk.fav && S.pk.prov === "tenor");
+    E.chipStk.classList.toggle("on", !S.pk.fav && S.pk.kind === "stickers");
+    E.chipGif.classList.toggle("on", !S.pk.fav && S.pk.kind === "gifs");
+    E.pq.style.display = pv.length && !S.pk.fav ? "" : "none";
     E.chipStk.style.display = pv.length ? "" : "none";
     E.chipGif.style.display = pv.length ? "" : "none";
-    E.pcr.textContent = pv.length ? (S.pk.prov === "tenor" ? "Powered by Tenor" : "Powered by GIPHY") : "";
+    E.pcr.textContent = pv.length && !S.pk.fav ? (S.pk.prov === "tenor" ? "Powered by Tenor" : "Powered by GIPHY") : "";
   }
   function pickLoad() {
     pickChips();
     var gen = ++S.pk.gen, pv = availProvs();
     clear(E.pgrid);
+    if (S.pk.fav) {
+      var fl = favList();
+      if (!fl.length) { E.pgrid.appendChild($("div", "mwc-empty", "No favorites yet. Tap the \u2605 on any GIF or sticker to save it here.")); return; }
+      fl.forEach(function (f) { E.pgrid.appendChild(pickItem({ url: f.u, thumb: f.t })); });
+      return;
+    }
     if (!pv.length) {
       E.pgrid.appendChild($("div", "mwc-empty", "Sticker search isn't set up yet. The site owner can add a free Giphy and/or Tenor API key. You can still paste a link below."));
       return;
@@ -1612,13 +1683,7 @@
       if (gen !== S.pk.gen) return;
       clear(E.pgrid);
       if (!items.length) { E.pgrid.appendChild($("div", "mwc-empty", "Nothing found. Try another search.")); return; }
-      items.forEach(function (it) {
-        var b = $("button", "mwc-pi"); b.type = "button";
-        var im = $("img"); im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.src = it.thumb || it.url;
-        b.appendChild(im);
-        b.addEventListener("click", function () { if (sendOut({ sticker: it.url })) togglePick(false); });
-        E.pgrid.appendChild(b);
-      });
+      items.forEach(function (it) { E.pgrid.appendChild(pickItem(it)); });
     }).catch(function () {
       if (gen !== S.pk.gen) return;
       clear(E.pgrid);
@@ -1849,6 +1914,142 @@
     load();
   }
 
+  /* ---------- server-wide announcements ---------- */
+  var ANN = { seen: {}, q: [], showing: false, armed: false, last: 0 };
+  (function () { try { JSON.parse(lsGet("mwc-ann-seen") || "[]").forEach(function (i) { ANN.seen[String(i)] = 1; }); } catch (e) {} })();
+  function annMarkSeen(id) {
+    ANN.seen[String(id)] = 1;
+    lsSet("mwc-ann-seen", JSON.stringify(Object.keys(ANN.seen).slice(-60)));
+  }
+  function annText(x, n) { return String(x == null ? "" : x).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").slice(0, n); }
+  function annSound() {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      var go = function () {
+        var t = ac.currentTime;
+        [[659, 0], [880, 0.14], [1319, 0.28]].forEach(function (n) {
+          var o = ac.createOscillator(), g = ac.createGain();
+          o.type = "triangle"; o.frequency.value = n[0];
+          g.gain.setValueAtTime(0.0001, t + n[1]);
+          g.gain.linearRampToValueAtTime(0.16, t + n[1] + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + n[1] + 0.6);
+          o.connect(g); g.connect(ac.destination);
+          o.start(t + n[1]); o.stop(t + n[1] + 0.65);
+        });
+      };
+      if (ac.state === "suspended") ac.resume().then(function () { if (ac.state === "running") go(); else annRetrySound(); }).catch(annRetrySound);
+      else go();
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+  /* browsers block sound until the page has been touched once: play it on the first tap/key instead */
+  function annRetrySound() {
+    if (ANN.armed) return;
+    ANN.armed = true;
+    var f = function () {
+      document.removeEventListener("pointerdown", f, true); document.removeEventListener("keydown", f, true);
+      ANN.armed = false;
+      if (ANN.showing) annSound();
+    };
+    document.addEventListener("pointerdown", f, true); document.addEventListener("keydown", f, true);
+  }
+  function showNextAnnouncement() {
+    if (ANN.showing || !ANN.q.length) return;
+    var a = ANN.q.shift();
+    ANN.showing = true;
+    var card = $("div", "mwc-card mwc-anncard");
+    var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.bell, 28)); card.appendChild(ic);
+    card.appendChild($("div", "mwc-annkicker", "SERVER ANNOUNCEMENT"));
+    var from = $("div", "mwc-annfrom");
+    from.appendChild(document.createTextNode("From "));
+    from.appendChild($("b", "", a.from));
+    from.appendChild(document.createTextNode(" \u00b7 " + a.label));
+    card.appendChild(from);
+    card.appendChild($("div", "mwc-annbody", a.body));
+    card.appendChild($("div", "mwc-annts", new Date(a.ts).toLocaleString()));
+    var ok = $("button", "mwc-primary gold", "Got it"); ok.type = "button";
+    card.appendChild(ok);
+    var ov = $("div", "mwc mwc-ov mwc-annov");
+    ov.appendChild(card);
+    ["keydown", "keyup", "keypress"].forEach(function (ev) { ov.addEventListener(ev, function (e) { if (ev === "keydown" && (e.key === "Escape" || e.key === "Enter")) done(); e.stopPropagation(); }); });
+    function done() {
+      if (!ov.parentNode) return;
+      annMarkSeen(a.id); closeOv(ov); ANN.showing = false;
+      setTimeout(showNextAnnouncement, 250);
+    }
+    ok.addEventListener("click", done);
+    document.body.appendChild(ov);
+    try { ok.focus(); } catch (e) {}
+    annSound();
+  }
+  function fetchAnnouncements() {
+    if (!S.sb) return Promise.resolve();
+    return S.sb.rpc("mwc_active_announcements").then(function (res) {
+      if (res && res.error) throw res.error;
+      var rows = Array.isArray(res.data) ? res.data : [];
+      rows.sort(function (x, y) { return Number(x.id) - Number(y.id); });
+      rows.forEach(function (r) {
+        var id = String(r.id);
+        if (ANN.seen[id] || ANN.q.some(function (x) { return x.id === id; })) return;
+        ANN.q.push({ id: id, body: annText(r.body, 500), from: clean(r.author_name, 24).trim() || "Staff", label: clean(r.author_label, 16).trim() || "STAFF", ts: Date.parse(r.created_at) || Date.now() });
+      });
+      showNextAnnouncement();
+    }).catch(function (e) { console.warn("Minason Chat announcements unavailable:", e && e.message ? e.message : e); });
+  }
+  function announcePanel() {
+    if (!can("announce")) { toast("You don't have permission to send announcements"); return; }
+    if (!S.name) { toast("Choose a name first"); renderGate(); return; }
+    if (!S.sb) { toast("Chat database is not connected yet"); return; }
+    var card = $("div", "mwc-card mwc-staffcard"), ov = overlay(card), armed = false;
+    function call(name, args) { return S.sb.rpc(name, args || {}).then(function (r) { if (r && r.error) throw r.error; return r.data; }); }
+    function view() {
+      clear(card); armed = false;
+      var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.bell, 26)); card.appendChild(ic);
+      card.appendChild($("h3", "", "Server announcement"));
+      card.appendChild($("p", "mwc-profile-note", "Pops up for everyone on the site with a sound. It will say it is from " + S.name + " (" + (S.owner ? "OWNER" : (S.staffLabel || "STAFF")) + ")."));
+      var ta = $("textarea", "mwc-ann-ta"); ta.maxLength = 500; ta.rows = 4; ta.placeholder = "Write your announcement\u2026"; ta.setAttribute("autocomplete", "off");
+      card.appendChild(ta);
+      var cnt = $("div", "mwc-ssub", "0 / 500"); card.appendChild(cnt);
+      var err = $("div", "mwc-err", ""); card.appendChild(err);
+      var send = $("button", "mwc-primary gold", "Send to everyone"); send.type = "button"; send.style.marginTop = "8px";
+      card.appendChild(send);
+      ta.addEventListener("input", function () { cnt.textContent = ta.value.length + " / 500"; armed = false; send.textContent = "Send to everyone"; });
+      send.addEventListener("click", function () {
+        var text = ta.value.trim();
+        if (text.length < 2) { shake(ta); err.textContent = "Write something first."; return; }
+        if (!armed) { armed = true; send.textContent = "Tap again to confirm"; return; }
+        send.disabled = true; err.textContent = "";
+        call("mwc_post_announcement", { p_staff_proof: S.proof, p_author_name: S.name, p_body: text }).then(function (id) {
+          annMarkSeen(id);
+          if (S.ch && S.ready) { try { S.ch.send({ type: "broadcast", event: "announce", payload: { t: Date.now() } }); } catch (e) {} }
+          toast("Announcement sent to everyone");
+          view();
+        }).catch(function (e) { send.disabled = false; armed = false; send.textContent = "Send to everyone"; err.textContent = String(e && e.message || e).slice(0, 120); });
+      });
+      var box = $("div", "mwc-slist"); card.appendChild(box);
+      call("mwc_active_announcements").then(function (rows) {
+        rows = Array.isArray(rows) ? rows : [];
+        if (!rows.length) return;
+        box.appendChild($("div", "mwc-ssub", "Active announcements (they expire after 24 hours)"));
+        rows.forEach(function (r) {
+          var row = $("div", "mwc-srow"), info = $("div", "mwc-sinfo");
+          info.appendChild($("div", "mwc-sname", annText(r.body, 60).trim()));
+          info.appendChild($("div", "mwc-ssub", "From " + clean(r.author_name, 24) + " \u00b7 " + clean(r.author_label, 16)));
+          var end = $("button", "mwc-sbtn red", "End"); end.type = "button";
+          end.addEventListener("click", function () {
+            end.disabled = true;
+            call("mwc_end_announcement", { p_staff_proof: S.proof, p_id: r.id }).then(function () { toast("Announcement ended"); view(); }).catch(function (e) { end.disabled = false; toast(String(e && e.message || e).slice(0, 100)); });
+          });
+          row.appendChild(info); row.appendChild(end); box.appendChild(row);
+        });
+      }).catch(function () {});
+      var close = $("button", "mwc-primary ghost", "Close"); close.type = "button"; close.style.marginTop = "8px";
+      close.addEventListener("click", function () { closeOv(ov); });
+      card.appendChild(close);
+    }
+    view();
+  }
+
     /* ---------- presence ---------- */
   function trackPresence(){if(S.ch&&S.ready){try{S.ch.track({did:S.did,name:S.name||"",role:S.owner?"owner":(S.mod?"mod":"user"),adm:S.admin?S.proof:0,inCall:S.inCall,dm:S.callIsDm})}catch(e){}}}
   function onPresence() {
@@ -1882,11 +2083,12 @@
         .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
         .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
         .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
+        .on("broadcast",{event:"announce"},function(){var n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;fetchAnnouncements()})
         .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:ADMIN_HASH})})
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
         .subscribe(function (status) {
-          if(status==="SUBSCRIBED"){S.ready=true;loadStaffDir();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready)loadStaffDir()},60000);trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
+          if(status==="SUBSCRIBED"){S.ready=true;loadStaffDir();fetchAnnouncements();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready){loadStaffDir();fetchAnnouncements()}},60000);trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.ready = false; }
           renderMeta(); renderSide();
         });

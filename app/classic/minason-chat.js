@@ -159,8 +159,11 @@
   function isBadName(n) {
     var raw = String(n || "");
     var normalized = normalizeNameForFilter(raw);
-    var safeCompact = normalized.compact.replace(/grape|drape|scrape|trapez|therap/g, " ");
+    var compact = normalized.compact;
+    var safeCompact = compact.replace(/grape|drape|scrape|trapez|therap/g, " ");
     if (isBad(raw) || isBad(normalized.spaced)) return true;
+    /* Explicit catch for the exact term and its obfuscated/attached forms. */
+    if (compact.indexOf("rape") !== -1 && !/(?:grape|drape|scrape|trapez|therap)/.test(compact)) return true;
     return BAD_NAME_PARTS.some(function (part) { return safeCompact.indexOf(part) !== -1; });
   }
   function safeDisplayName(value, limit, fallback) {

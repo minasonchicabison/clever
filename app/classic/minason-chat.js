@@ -130,11 +130,43 @@
     var normalized = t.replace(/[аеорсхуіѕ]/g, function (c) { return "aeopcxyis".charAt("аеорсхуіѕ".indexOf(c)); });
     return BAD.test(normalized) || BAD_EXTRA.test(normalized);
   }
-  /* Names have no spaces to rely on, so also check blocked terms inside joined or stylized names. */
+  /* Canonicalize Unicode lookalikes, leetspeak and repeated letters before checking usernames. */
+  var NAME_HOMOGLYPHS = {
+    "а":"a","ɑ":"a","α":"a","в":"b","Ь":"b","β":"b","с":"c","ϲ":"c","ԁ":"d",
+    "е":"e","ё":"e","ε":"e","ғ":"f","ɡ":"g","һ":"h","н":"h","і":"i","ι":"i",
+    "ј":"j","к":"k","κ":"k","м":"m","ո":"n","п":"n","о":"o","ο":"o","р":"p",
+    "ρ":"p","զ":"q","г":"r","ѕ":"s","τ":"t","т":"t","υ":"u","ν":"v","х":"x",
+    "χ":"x","у":"y","ү":"y","ᴢ":"z","з":"z"
+  };
+  var BAD_NAME_PARTS = [
+    "nigger","nigga","faggot","fag","retard","kike","spic","chink","tranny",
+    "wetback","dyke","rape","rapist","raped","rapes","raping","slave","slaves",
+    "slavery","molest","molester","molested","pedo","pedos","pedophile",
+    "paedophile","nazi","nazis","hitler","porn","porno"
+  ];
+  function normalizeNameForFilter(value) {
+    var t = String(value || "").normalize("NFKD").toLowerCase()
+      .replace(/[\u0300-\u036f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "")
+      .replace(/[аɑαвЬβсϲԁеёεғɡһніιјкκмոпоορρզгѕτтуυνхχυүᴢз]/g, function (ch) { return NAME_HOMOGLYPHS[ch] || ch; })
+      .replace(/\|</g, "k")
+      .replace(/[4@]/g, "a").replace(/3/g, "e").replace(/[1!|]/g, "i")
+      .replace(/0/g, "o").replace(/[5$]/g, "s").replace(/[7+]/g, "t")
+      .replace(/8/g, "b").replace(/[69]/g, "g").replace(/2/g, "z");
+    var spaced = t.replace(/[^a-z0-9]+/g, " ").trim();
+    var compact = spaced.replace(/[^a-z0-9]/g, "").replace(/([a-z])\1{2,}/g, "$1$1");
+    return { spaced: spaced, compact: compact };
+  }
   function isBadName(n) {
-    var raw = String(n || ""), split = raw.replace(/([a-z])([A-Z])/g, "$1 $2");
-    var t = raw.normalize("NFKD").toLowerCase().replace(/[^a-z0-9@$!|]/g, "").replace(/[4@]/g, "a").replace(/3/g, "e").replace(/[1!|]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/grape|drape|scrape|trapez|therap/g, " ");
-    return isBad(raw) || isBad(split) || /rape|rapist|slave|molest|pedophil|paedophil|nazi|hitler|porn|killyourself|retard/.test(t);
+    var raw = String(n || "");
+    var normalized = normalizeNameForFilter(raw);
+    var safeCompact = normalized.compact.replace(/grape|drape|scrape|trapez|therap/g, " ");
+    if (isBad(raw) || isBad(normalized.spaced)) return true;
+    return BAD_NAME_PARTS.some(function (part) { return safeCompact.indexOf(part) !== -1; });
+  }
+  function safeDisplayName(value, limit, fallback) {
+    var raw = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+    if (!raw || isBadName(raw)) return fallback || "Guest";
+    return clean(raw, limit).trim() || fallback || "Guest";
   }
   function clean(s, n) { if (isBad(s)) return "[filtered]".slice(0, n); return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, n); }
   function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
@@ -588,8 +620,8 @@
   function rememberUsername(oldName,countChange){oldName=clean(oldName,24).trim();if(!oldName)return;if(S.profile.usernameHistory.indexOf(oldName)<0)S.profile.usernameHistory.push(oldName);S.profile.usernameHistory=S.profile.usernameHistory.slice(-50);if(countChange){S.profile.usernameChanges.push(Date.now());usernameChangesLeft()}}
   function saveLocalProfileOnly(){try{lsSet("mwc-profile",JSON.stringify(S.profile))}catch(e){}}
   function saveProfile(){var s=S.sanc[S.did]||{};var row={did:S.did,display_name:S.name||"Guest",avatar_data:S.profile.avatarData||"",username_history:S.profile.usernameHistory||[],username_changes:S.profile.usernameChanges||[],name_locked:!!s.nameLocked,pfp_locked:!!s.pfpLocked,blocked_until:(activeSiteBlock()&&activeSiteBlock().until?new Date(activeSiteBlock().until).toISOString():null),blocked_forever:!!(activeSiteBlock()&&!activeSiteBlock().until),blocked_reason:(activeSiteBlock()?activeSiteBlock().reason:null),timed_out_until:(active(s.to)&&s.to.until?new Date(s.to.until).toISOString():null),timeout_forever:!!(active(s.to)&&!s.to.until),timeout_by:(active(s.to)?s.to.by:null),timeout_reason:(active(s.to)?s.to.reason:null),timeout_name:(active(s.to)?s.to.tname:null),updated_at:new Date().toISOString()};saveLocalProfileOnly();if(S.sb)S.sb.from("mwc_chat_profiles").upsert(row,{onConflict:"did"}).then(function(res){if(res&&res.error)console.warn("Minason Chat profile save:",res.error.message)});if(S.ch&&S.ready)S.ch.send({type:"broadcast",event:"profile",payload:{did:S.did,name:S.name,avatarData:S.profile.avatarData,usernameHistory:S.profile.usernameHistory,usernameChanges:S.profile.usernameChanges}});S.profiles[S.did]={name:S.name,avatarData:S.profile.avatarData,usernameHistory:S.profile.usernameHistory,usernameChanges:S.profile.usernameChanges}}
-  function loadProfile(did){if(!S.sb||!did)return Promise.resolve(null);return S.sb.from("mwc_chat_profiles").select("did,display_name,avatar_data,username_history,username_changes,name_locked,pfp_locked,blocked_until,blocked_forever,blocked_reason,timed_out_until,timeout_forever,timeout_by,timeout_reason,timeout_name").eq("did",did).maybeSingle().then(function(res){if(res.error||!res.data)return null;var p=res.data,data={name:clean(p.display_name,24)||"Guest",avatarData:typeof p.avatar_data==="string"?p.avatar_data:"",usernameHistory:Array.isArray(p.username_history)?p.username_history.slice(-50):[],usernameChanges:Array.isArray(p.username_changes)?p.username_changes.filter(Number.isFinite):[]};S.profiles[did]=data;S.sanc[did]=S.sanc[did]||{};var tUntil=p.timed_out_until?Date.parse(p.timed_out_until):0;if(p.timeout_forever||(Number.isFinite(tUntil)&&tUntil>Date.now()))S.sanc[did].to={kind:"to",until:p.timeout_forever?0:tUntil,dur:p.timeout_forever?0:Math.max(0,tUntil-Date.now()),by:clean(p.timeout_by,24)||"staff",reason:clean(p.timeout_reason,120)||"No reason given",tname:clean(p.timeout_name,24)||data.name,ts:Date.now()};else delete S.sanc[did].to;S.sanc[did].nameLocked=!!p.name_locked;S.sanc[did].pfpLocked=!!p.pfp_locked;if(did===S.did){S.profile.avatarData=data.avatarData;S.profile.usernameHistory=data.usernameHistory;S.profile.usernameChanges=Array.isArray(p.username_changes)?p.username_changes.filter(Number.isFinite):[];S.profileReady=true;S.sanc[S.did]=S.sanc[S.did]||{}; S.sanc[S.did].nameLocked=!!p.name_locked;S.sanc[S.did].pfpLocked=!!p.pfp_locked;if(p.blocked_forever)S.sanc[S.did].block={until:0,by:"OWNER",reason:clean(p.blocked_reason,120)||"No reason provided",tname:S.name};else if(p.blocked_until){var bt=Date.parse(p.blocked_until);if(!Number.isFinite(bt)||bt>Date.now())S.sanc[S.did].block={until:Number.isFinite(bt)?bt:0,by:"OWNER",reason:clean(p.blocked_reason,120)||"No reason provided",tname:S.name}}else delete S.sanc[S.did].block;saveLocalProfileOnly();renderSiteBlock()}renderSide();if(S.active==="global"||S.active==="dm:"+did)renderList();return data}).catch(function(){return null})}
-  function onProfileUpdate(p){if(!p||!p.did||p.did===S.did)return;var old=S.profiles[p.did]||{};S.profiles[p.did]={name:p.name?clean(p.name,24):(old.name||"Guest"),avatarData:typeof p.avatarData==="string"?p.avatarData:(old.avatarData||""),usernameHistory:Array.isArray(p.usernameHistory)?p.usernameHistory.slice(-50):(old.usernameHistory||[]),usernameChanges:Array.isArray(p.usernameChanges)?p.usernameChanges.filter(Number.isFinite):(old.usernameChanges||[])};if(S.peers[p.did]&&p.name)S.peers[p.did].name=clean(p.name,24);renderSide();if(S.active==="global"||S.active==="dm:"+p.did)renderList()}
+  function loadProfile(did){if(!S.sb||!did)return Promise.resolve(null);return S.sb.from("mwc_chat_profiles").select("did,display_name,avatar_data,username_history,username_changes,name_locked,pfp_locked,blocked_until,blocked_forever,blocked_reason,timed_out_until,timeout_forever,timeout_by,timeout_reason,timeout_name").eq("did",did).maybeSingle().then(function(res){if(res.error||!res.data)return null;var p=res.data,data={name:safeDisplayName(p.display_name,24,"Guest"),avatarData:typeof p.avatar_data==="string"?p.avatar_data:"",usernameHistory:Array.isArray(p.username_history)?p.username_history.slice(-50):[],usernameChanges:Array.isArray(p.username_changes)?p.username_changes.filter(Number.isFinite):[]};S.profiles[did]=data;S.sanc[did]=S.sanc[did]||{};var tUntil=p.timed_out_until?Date.parse(p.timed_out_until):0;if(p.timeout_forever||(Number.isFinite(tUntil)&&tUntil>Date.now()))S.sanc[did].to={kind:"to",until:p.timeout_forever?0:tUntil,dur:p.timeout_forever?0:Math.max(0,tUntil-Date.now()),by:clean(p.timeout_by,24)||"staff",reason:clean(p.timeout_reason,120)||"No reason given",tname:clean(p.timeout_name,24)||data.name,ts:Date.now()};else delete S.sanc[did].to;S.sanc[did].nameLocked=!!p.name_locked;S.sanc[did].pfpLocked=!!p.pfp_locked;if(did===S.did){S.profile.avatarData=data.avatarData;S.profile.usernameHistory=data.usernameHistory;S.profile.usernameChanges=Array.isArray(p.username_changes)?p.username_changes.filter(Number.isFinite):[];S.profileReady=true;S.sanc[S.did]=S.sanc[S.did]||{}; S.sanc[S.did].nameLocked=!!p.name_locked;S.sanc[S.did].pfpLocked=!!p.pfp_locked;if(p.blocked_forever)S.sanc[S.did].block={until:0,by:"OWNER",reason:clean(p.blocked_reason,120)||"No reason provided",tname:S.name};else if(p.blocked_until){var bt=Date.parse(p.blocked_until);if(!Number.isFinite(bt)||bt>Date.now())S.sanc[S.did].block={until:Number.isFinite(bt)?bt:0,by:"OWNER",reason:clean(p.blocked_reason,120)||"No reason provided",tname:S.name}}else delete S.sanc[S.did].block;saveLocalProfileOnly();renderSiteBlock()}renderSide();if(S.active==="global"||S.active==="dm:"+did)renderList();return data}).catch(function(){return null})}
+  function onProfileUpdate(p){if(!p||!p.did||p.did===S.did)return;var old=S.profiles[p.did]||{},name=p.name?safeDisplayName(p.name,24,"Guest"):(old.name||"Guest");S.profiles[p.did]={name:name,avatarData:typeof p.avatarData==="string"?p.avatarData:(old.avatarData||""),usernameHistory:Array.isArray(p.usernameHistory)?p.usernameHistory.filter(function(n){return !isBadName(n)}).slice(-50):(old.usernameHistory||[]),usernameChanges:Array.isArray(p.usernameChanges)?p.usernameChanges.filter(Number.isFinite):(old.usernameChanges||[])};if(S.peers[p.did]&&p.name)S.peers[p.did].name=name;renderSide();if(S.active==="global"||S.active==="dm:"+p.did)renderList()}
   function activeSiteBlock(){var r=mySanc().block;return active(r)?r:null}
   var siteBlockOverlay=null;
   function renderSiteBlock(){var rec=activeSiteBlock();if(!rec){if(siteBlockOverlay&&siteBlockOverlay.parentNode)siteBlockOverlay.parentNode.removeChild(siteBlockOverlay);siteBlockOverlay=null;return}if(!document.body)return;if(!siteBlockOverlay){var ov=siteBlockOverlay=document.createElement("div");ov.style.cssText="position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#401927,#080911 65%);color:#fff;font:500 15px/1.5 system-ui,sans-serif;text-align:center";var card=document.createElement("section");card.style.cssText="width:min(520px,100%);padding:34px;border-radius:28px;border:1px solid rgba(255,100,110,.35);background:rgba(20,13,22,.96);box-shadow:0 30px 100px rgba(0,0,0,.7)";var mark=document.createElement("div");mark.textContent="ACCESS RESTRICTED";mark.style.cssText="display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,69,58,.18);color:#ff817b;font-size:10px;font-weight:900;letter-spacing:.14em";card.appendChild(mark);var h=document.createElement("h1");h.textContent="Access to Minason is temporarily blocked";h.style.cssText="margin:18px 0 8px;font-size:clamp(23px,5vw,32px);line-height:1.1";card.appendChild(h);var p=document.createElement("p");p.textContent="An OWNER has restricted access to this site for a limited period. The block ends at the time shown or when staff remove it.";p.style.cssText="color:#c9bac5";card.appendChild(p);var reason=document.createElement("p");reason.style.cssText="margin:20px 0 8px;padding:13px;border-radius:14px;background:rgba(255,255,255,.06);text-align:left";card.appendChild(reason);var until=document.createElement("p");until.style.cssText="margin:8px 0 0;color:#ffaaa6;font-weight:700";card.appendChild(until);var help=document.createElement("p");help.textContent="Contact the site OWNER if you believe this restriction was applied by mistake.";help.style.cssText="margin:18px 0 0;color:#938895;font-size:12px";card.appendChild(help);ov.appendChild(card);document.body.appendChild(ov);ov._reason=reason;ov._until=until}siteBlockOverlay._reason.textContent="Reason: "+(rec.reason||"No reason provided");siteBlockOverlay._until.textContent=rec.until?remTxt(rec.until):"Duration: until an OWNER removes the block"}
@@ -854,7 +886,7 @@
         var mid = clean(result.legacy ? r.id : r.mid, 40);
         var did = clean(result.legacy ? r.sender_did : r.did, 32);
         if (!mid || !did || S.seenMsg[mid]) return;
-        var name = clean(result.legacy ? r.sender_name : r.display_name, 24) || "Guest";
+        var name = safeDisplayName(result.legacy ? r.sender_name : r.display_name, 24, "Guest");
         var roleValue = result.legacy ? r.sender_role : r.role;
         var role = roleValue === "owner" || roleValue === "mod" ? roleValue : "user";
         var cached = S.profiles[did] || {};
@@ -1556,7 +1588,7 @@
     var mid = clean(p.mid, 40) || uid();
     if (S.seenMsg[mid]) return null;
     var _si=staffOf(p.adm),role=_si?_si.role:"user";
-    var adm=role!=="user";var name=clean(p.name,24)||"Guest";if(!adm&&reserved(name))name+=" (reserved)";
+    var adm=role!=="user";var name=safeDisplayName(p.name,24,"Guest");if(!adm&&reserved(name))name+=" (reserved)";
     var cachedProfile = S.profiles[did] || {};
     var incomingAvatar = typeof p.avatarData === "string" && /^data:image\/(?:jpeg|png|webp);base64,/i.test(p.avatarData) && p.avatarData.length <= 160000 ? p.avatarData : (cachedProfile.avatarData || "");
     S.profiles[did] = {name:name,avatarData:incomingAvatar,usernameHistory:cachedProfile.usernameHistory||[],usernameChanges:cachedProfile.usernameChanges||[]};
@@ -1815,7 +1847,7 @@
       if(S.sanc[tgt])delete S.sanc[tgt];if(me){persistSanc();saveProfile();renderSiteBlock();notice("Restrictions lifted",[["By",by],["Status","Your site and chat restrictions have been removed"]],"gold");updateComposer()}
       if(S.sb&&!me)S.sb.from("mwc_chat_profiles").update({name_locked:false,pfp_locked:false,blocked_until:null,blocked_forever:false,blocked_reason:null,timed_out_until:null,timeout_forever:false,timeout_by:null,timeout_reason:null,timeout_name:null,updated_at:new Date().toISOString()}).eq("did",tgt);pushSys(by+" removed the restrictions on "+tname,true);
     }else if(act==="rename"){
-      var nn=clean(p.newName,20).replace(/\s+/g," ").trim();if(nn.length<2||reserved(nn))return;pushSys(by+" changed "+tname+"'s name to "+nn,true);
+      var rawNewName=String(p.newName||"").replace(/\s+/g," ").trim();if(rawNewName.length<2||isBadName(rawNewName))return;var nn=clean(rawNewName,20).trim();if(nn.length<2||reserved(nn))return;pushSys(by+" changed "+tname+"'s name to "+nn,true);
       if(me){rememberUsername(S.name,actorRole!=="owner");S.name=nn;lsSet("mwc-name",nn);saveProfile();trackPresence();renderHead();renderGate();notice("Your name was changed",[["By",by],["New name",nn],["Reason",reason]],"gold")}else{var targetProfile=S.profiles[tgt]||{name:tname,usernameHistory:[],usernameChanges:[]},oldTarget=clean(targetProfile.name||tname,24),history=Array.isArray(targetProfile.usernameHistory)?targetProfile.usernameHistory.slice():[],changes=Array.isArray(targetProfile.usernameChanges)?targetProfile.usernameChanges.filter(Number.isFinite):[];if(oldTarget&&history.indexOf(oldTarget)<0)history.push(oldTarget);if(actorRole==="mod")changes.push(Date.now());S.profiles[tgt]={name:nn,avatarData:targetProfile.avatarData||"",usernameHistory:history.slice(-50),usernameChanges:changes};if(S.peers[tgt])S.peers[tgt].name=nn;if(S.sb)S.sb.from("mwc_chat_profiles").update({display_name:nn,username_history:history.slice(-50),username_changes:changes,updated_at:new Date().toISOString()}).eq("did",tgt)}
     }
     renderSide();renderList();updateComposer();
@@ -1847,7 +1879,7 @@
     var nn=$("input");nn.type="text";nn.maxLength=20;nn.placeholder="New name";
     fld("Action",act);var fd=fld("Duration",dur),fr=fld("Reason",reason),fn=fld("New name",nn);
     function sync(){var a=act.value;fd.style.display=(a==="timeout"||a==="site-block")?"":"none";fn.style.display=a==="rename"?"":"none";fr.style.display=(a==="clear"||a==="profile-unlock"||a==="name-override")?"none":""}
-    act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="rename"){var n=clean(nn.value.replace(/\s+/g," ").trim(),20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
+    act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="rename"){var raw=nn.value.replace(/\s+/g," ").trim();if(raw.length<2||isBadName(raw)){shake(nn);toast("That name is not allowed");return}var n=clean(raw,20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
   }
 
   /* ---------- staff tools (iOS-style action sheet) ---------- */
@@ -2220,7 +2252,7 @@
       var did = clean(m.did, 32) || k;
       tabDid[k] = did; dids[did] = 1;
       if (m.inCall && !m.dm) cc++;
-      var nm = clean(m.name, 24);
+      var nm = safeDisplayName(m.name, 24, "Guest");
       if (did === S.did || !nm) return;
       var _si=staffOf(m.adm),role=_si?_si.role:"user",adm=role!=="user";if(!adm&&reserved(nm))nm+=" (reserved)";peers[did]={did:did,name:nm,role:role,adm:adm,label:_si?_si.label:"",color:_si?(_si.color||""):"",inCall:!!m.inCall};
     });
@@ -2295,7 +2327,7 @@
     if (fd && blockedSender(fd)) return;
     var id = clean(p.id, 64);
     if (!id || S.dismissed[id]) return;
-    var name = clean(p.name, 24) || "Someone";
+    var name = safeDisplayName(p.name, 24, "Someone");
     var dm = !!p.to;
     var room = null;
     if (dm) {

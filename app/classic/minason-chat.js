@@ -256,7 +256,7 @@
     if (info) { S.owner = info.role === "owner"; S.mod = !S.owner; S.perms = info.perms; S.staffLabel = info.label; S.staffColor = info.color || ""; S.staffUser = info.user; }
     else { S.mod = true; S.perms = {}; S.staffLabel = "MOD"; } /* provisional until the staff directory loads */
   })();
-  if (!S.owner && reserved(S.name) && !(S.admin && normName(S.name) === normName(S.staffUser))) { S.name = ""; lsSet("mwc-name", ""); }
+  if (!S.admin && reserved(S.name)) { S.name = ""; lsSet("mwc-name", ""); }
   (function loadSanc() {
     try {
       var o = JSON.parse(lsGet("mwc-sanc") || "{}"), now = Date.now(), out = {};

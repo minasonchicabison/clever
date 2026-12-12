@@ -165,7 +165,7 @@
     /* Plain display names only: prevent emoji, invisible characters, decorative symbols and non-Latin lookalikes. */
     if (!/^[A-Za-z0-9]+(?:[ .'-][A-Za-z0-9]+)*$/.test(plain)) return true;
     if ((plain.match(/[A-Za-z]/g) || []).length < 2) return true;
-    if (/[A-Za-z0-9]\1{3,}/i.test(plain) || /[0-9]{5,}/.test(plain)) return true;
+    if (/(.)\1{3,}/i.test(plain) || /[0-9]{5,}/.test(plain)) return true;
     var normalized = normalizeNameForFilter(raw);
     var compact = normalized.compact;
     var safeCompact = compact.replace(/grape|drape|scrape|trapez|therap/g, " ");

@@ -1736,20 +1736,56 @@
     if (pd && !S.peers[pd]) { toast(dmName(pd) + " is offline"); return false; }
     var now = Date.now();
     if (now - S.lastSend < 600) return false;
-    if (!S.ready) { shake(E.input); return false; }
+    if (!S.ready || !S.ch) { shake(E.input); return false; }
+
     var mid = uid();
     var rep = S.reply ? { mid: S.reply.mid, name: S.reply.name === "yourself" ? S.name : S.reply.name, text: S.reply.text } : null;
-    var role=S.owner?"owner":(S.mod?"mod":"user");var pl={mid:mid,did:S.did,name:S.name,avatarData:S.profile.avatarData||"",role:role,adm:S.admin?S.proof:0,reply:rep,ts:now};
-    if (c.text) pl.text = c.text; else pl.sticker = c.sticker;
-    if(pd){pl.to=pd;S.ch.send({type:"broadcast",event:"dm",payload:pl})}else{S.ch.send({type:"broadcast",event:"msg",payload:pl})}
+    var role = S.owner ? "owner" : (S.mod ? "mod" : "user");
+    var payload = {
+      mid: mid, did: S.did, name: S.name, avatarData: S.profile.avatarData || "",
+      role: role, adm: S.admin ? S.proof : 0, reply: rep, ts: now
+    };
+    if (c.text) payload.text = c.text; else payload.sticker = c.sticker;
+    if (pd) payload.to = pd;
+
+    var request;
+    try {
+      request = S.ch.send({ type: "broadcast", event: pd ? "dm" : "msg", payload: payload });
+    } catch (sendError) {
+      request = Promise.reject(sendError);
+    }
+
     S.lastSend = now;
-    var sentMessage = {type:"msg",mid:mid,did:S.did,name:S.name,role:role,adm:S.admin,label:S.mod?(S.staffLabel||""):"",color:S.mod?(S.staffColor||""):"",text:c.text||"",sticker:c.sticker||"",reply:rep,ts:now,mine:true};
+    var sentMessage = {
+      type: "msg", mid: mid, did: S.did, name: S.name, role: role, adm: S.admin,
+      label: S.mod ? (S.staffLabel || "") : "", color: S.mod ? (S.staffColor || "") : "",
+      text: c.text || "", sticker: c.sticker || "", reply: rep, ts: now, mine: true
+    };
     pushMsgTo(key, sentMessage, false);
-    if (!pd) persistGlobalMessage(sentMessage);
     clearReply();
+
+    Promise.resolve(request).then(function (status) {
+      var result = typeof status === "string" ? status : (status && status.status);
+      if (result && result !== "ok") throw new Error("Realtime broadcast returned " + result);
+      if (!pd) return persistGlobalMessage(sentMessage);
+      return true;
+    }).catch(function (err) {
+      var thread = thr(key);
+      thread.msgs = thread.msgs.filter(function (m) { return m.mid !== mid; });
+      delete S.seenMsg[mid];
+      if (S.active === key) renderList(true);
+      renderSide();
+      updateBadge();
+      if (S.lastSend === now) S.lastSend = 0;
+      if (c.text && E.input && !E.input.value) {
+        E.input.value = c.text;
+        updateSend();
+      }
+      console.warn("Minason Chat broadcast failed:", err && err.message ? err.message : err);
+      toast("Message was not delivered. Check the chat connection and try again.");
+    });
     return true;
   }
-
   /* ---------- message menu ---------- */
   function closeMenu() { if (E.menu && E.menu.parentNode) E.menu.parentNode.removeChild(E.menu); E.menu = null; }
   function openMenu(ev, m) {
@@ -2348,7 +2384,28 @@
   }
 
     /* ---------- presence ---------- */
-  function trackPresence(){if(S.ch&&S.ready){try{S.ch.track({did:S.did,name:S.name||"",role:S.owner?"owner":(S.mod?"mod":"user"),adm:S.admin?S.proof:0,inCall:S.inCall,dm:S.callIsDm})}catch(e){}}}
+  function trackPresence() {
+    if (!S.ch || !S.ready) return;
+    var request;
+    try {
+      request = S.ch.track({
+        did: S.did, name: S.name || "",
+        role: S.owner ? "owner" : (S.mod ? "mod" : "user"),
+        adm: S.admin ? S.proof : 0, inCall: S.inCall, dm: S.callIsDm
+      });
+    } catch (err) {
+      console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
+      return;
+    }
+    if (request && typeof request.then === "function") {
+      request.then(function (status) {
+        var result = typeof status === "string" ? status : (status && status.status);
+        if (result && result !== "ok") console.warn("Minason Chat presence update returned:", result);
+      }).catch(function (err) {
+        console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
+      });
+    }
+  }
   function onPresence() {
     var st = S.ch.presenceState(), peers = {}, tabDid = {}, dids = {}, cc = 0;
     Object.keys(st).forEach(function (k) {
@@ -2400,7 +2457,7 @@
             updateComposer();
             if (!S.realtimeWarned) {
               S.realtimeWarned = true;
-              toast("Chat couldn't connect. Run the corrected owner-lock migration in Supabase, then refresh.");
+              toast("Chat Realtime could not connect. Check the latest Minason Chat SQL repair and refresh.");
             }
           }
           renderMeta(); renderSide();

@@ -120,8 +120,31 @@ create trigger mwc_chat_locked_insert_guard
 before insert on public.mwc_chat_messages
 for each row execute function public.mwc_reject_message_when_chat_locked();
 
--- The site uses the publishable key without Supabase Auth sign-in, so its
--- Realtime JWT runs as anon. Table grants are required in addition to RLS.
+-- Anonymous browser sessions use the authenticated database role.
+-- Keep profile rows readable/writable exactly like the existing public profile feature.
+do $mwc$
+begin
+  if to_regclass('public.mwc_chat_profiles') is not null then
+    grant select, insert, update on table public.mwc_chat_profiles to authenticated;
+
+    execute 'drop policy if exists "mwc_chat_profiles_authenticated_read" on public.mwc_chat_profiles';
+    execute 'create policy "mwc_chat_profiles_authenticated_read"
+      on public.mwc_chat_profiles for select to authenticated using (true)';
+
+    execute 'drop policy if exists "mwc_chat_profiles_authenticated_insert" on public.mwc_chat_profiles';
+    execute 'create policy "mwc_chat_profiles_authenticated_insert"
+      on public.mwc_chat_profiles for insert to authenticated with check (true)';
+
+    execute 'drop policy if exists "mwc_chat_profiles_authenticated_update" on public.mwc_chat_profiles';
+    execute 'create policy "mwc_chat_profiles_authenticated_update"
+      on public.mwc_chat_profiles for update to authenticated using (true) with check (true)';
+  end if;
+end
+$mwc$;
+
+-- Realtime joins use a persistent anonymous Supabase Auth session.
+-- Supabase assigns these users the authenticated role, so the private-channel
+-- policies and grants below must cover authenticated clients.
 -- The policies below continue to restrict access by channel and extension.
 grant select, insert on table realtime.messages to anon, authenticated;
 

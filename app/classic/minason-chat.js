@@ -2436,7 +2436,8 @@
     function signIn() {
       return client.auth.signInAnonymously().then(function (result) {
         if (result && result.error) {
-          var authError = result.error;
+          var authError = new Error(String(result.error.message || result.error));
+          authError.code = result.error.code || "";
           authError.mwcAnonymousAuth = true;
           throw authError;
         }
@@ -2508,7 +2509,11 @@
         });
       }
       var client = S.sb;
-      return ensureRealtimeAuth(client).then(function () {
+      return ensureRealtimeAuth(client).then(function (session) {
+        var authReady = client.realtime && typeof client.realtime.setAuth === "function"
+          ? client.realtime.setAuth(session.access_token)
+          : Promise.resolve();
+        return Promise.resolve(authReady).then(function () {
         var channel = S.ch = client.channel(CONFIG.channel, {
           config: { private: true, broadcast: { self: false, ack: true }, presence: { key: S.id } }
         });
@@ -2552,6 +2557,7 @@
             renderMeta();
             renderSide();
           });
+        });
       }).catch(function (err) {
         if (err && err.mwcAnonymousAuth) {
           authSetupFailed(err);

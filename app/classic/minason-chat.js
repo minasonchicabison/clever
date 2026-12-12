@@ -295,7 +295,8 @@
     id: uid(), did: didSaved, name: lsGet("mwc-name"), admin: false, owner: false, mod: false, proof: "", token: "", perms: {}, staffLabel: "", staffUser: "", prefill: "",
     profile: { avatarData:String(savedProfile.avatarData||""), usernameHistory:Array.isArray(savedProfile.usernameHistory)?savedProfile.usernameHistory.filter(function(n){return !isBadName(n)}).slice(-50):[], usernameChanges:Array.isArray(savedProfile.usernameChanges)?savedProfile.usernameChanges.filter(Number.isFinite):[] },
     profiles: {}, profileReady: false, expiryTimer: 0,
-    chatLocked: false, chatLockLoading: true, chatLockAvailable: false, chatLockTimer: 0,
+    chatLocked: false, chatLockLoading: true, chatLockAvailable: false, chatLockTimer: 0, chatLockChecking: false,
+    realtimeFailed: false, realtimeWarned: false,
     threads: { global: { msgs: [], unread: 0 } }, active: "global", peers: {}, tabDid: {},
     open: false, renaming: false, gateMode: "name", admFails: 0, admLock: 0,
     sb: null, ch: null, ready: false, online: 0, callCount: 0,
@@ -1008,9 +1009,19 @@
     updateComposer();
   }
   function refreshOwnerChatLock() {
-    if (!S.sb) return Promise.resolve(false);
-    return S.sb.rpc("mwc_chat_control_state").then(function (res) {
-      if (res && res.error) throw res.error;
+    if (!S.sb || S.chatLockChecking) return Promise.resolve(S.chatLocked);
+    S.chatLockChecking = true;
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error("Chat lock status request timed out")); }, 8000);
+      S.sb.rpc("mwc_chat_control_state").then(function (res) {
+        clearTimeout(timer);
+        if (res && res.error) reject(res.error);
+        else resolve(res);
+      }, function (err) {
+        clearTimeout(timer);
+        reject(err);
+      });
+    }).then(function (res) {
       var data = res && res.data || {};
       var locked = data.locked === true;
       var changed = !S.chatLockAvailable || locked !== S.chatLocked;
@@ -1030,6 +1041,9 @@
       console.warn("Minason Chat lock state unavailable:", err && err.message ? err.message : err);
       updateComposer();
       return false;
+    }).then(function (value) {
+      S.chatLockChecking = false;
+      return value;
     });
   }
   function ownerLockAndPurge() {
@@ -1497,7 +1511,7 @@
     var pd = peerOf(S.active), t;
     if (!cfgOK()) t = "Not connected";
     else if (pd) t = S.peers[pd] ? "Direct message \u00b7 online" : "Direct message \u00b7 offline";
-    else t = S.ready ? S.online + " online" : "Connecting\u2026";
+    else t = S.ready ? S.online + " online" : (S.realtimeFailed ? "Connection failed · check Supabase Realtime" : "Connecting\u2026");
     if (S.name) t += " \u00b7 " + S.name + (S.owner ? " · OWNER" : (S.mod ? " · MOD" : ""));
 
     var showB = S.callCount > 0 && !S.inCall;
@@ -2372,18 +2386,31 @@
         .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:SYS})})
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
-        .subscribe(function (status) {
+        .subscribe(function (status, err) {
           if(status==="SUBSCRIBED"){
-            S.ready=true;
+            S.ready=true; S.realtimeFailed=false;
             refreshOwnerChatLock().then(function(){ if(!S.chatLocked) loadPersistentHistory(); });
             loadStaffDir();fetchAnnouncements();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready){loadStaffDir();fetchAnnouncements()}},60000);
-            clearInterval(S.chatLockTimer);S.chatLockTimer=setInterval(function(){if(S.ready&&!S.chatLockChanging)refreshOwnerChatLock()},4000);
+            clearInterval(S.chatLockTimer);S.chatLockTimer=setInterval(function(){if(S.ready&&!S.chatLockChanging&&!S.chatLockChecking)refreshOwnerChatLock()},10000);
             trackPresence();loadProfile(S.did).then(function(){saveProfile()});if(S.admin)setTimeout(sendSync,700);
           }
-          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.ready = false; }
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            S.ready = false; S.realtimeFailed = true; S.chatLockLoading = false;
+            console.warn("Minason Chat Realtime subscription failed:", err || status);
+            updateComposer();
+            if (!S.realtimeWarned) {
+              S.realtimeWarned = true;
+              toast("Chat couldn't connect. Run the corrected owner-lock migration in Supabase, then refresh.");
+            }
+          }
           renderMeta(); renderSide();
         });
-    }).catch(function () { S.ready = false; renderMeta(); });
+    }).catch(function (err) {
+      S.ready = false; S.realtimeFailed = true; S.chatLockLoading = false;
+      console.warn("Minason Chat startup failed:", err && err.message ? err.message : err);
+      renderMeta(); updateComposer();
+      if (!S.realtimeWarned) { S.realtimeWarned = true; toast("Chat could not start. Check the Supabase connection and Realtime policies."); }
+    });
   }
 
   /* ---------- ringing / dynamic island ---------- */

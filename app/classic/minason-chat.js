@@ -124,9 +124,11 @@
     el.style.background = "hsl(" + hue(name || "?") + ",55%,46%)";
   }
   var BAD = new RegExp('(n+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[e3]+[^a-z0-9]*r+|n+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[a4@]+|f+[^a-z0-9]*[a4@]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[o0]+[^a-z0-9]*[t7+]+)|(^|[^a-z0-9])(f+[^a-z0-9]*[a4@]+[^a-z0-9]*[g9]+|r+[^a-z0-9]*[e3]+[^a-z0-9]*[t7+]+[^a-z0-9]*[a4@]+[^a-z0-9]*r+[^a-z0-9]*d+|k+[^a-z0-9]*[i1!|l]+[^a-z0-9]*k+[^a-z0-9]*[e3]+|[s5$]+[^a-z0-9]*p+[^a-z0-9]*[i1!|l]+[^a-z0-9]*c+|c+[^a-z0-9]*h+[^a-z0-9]*[i1!|l]+[^a-z0-9]*n+[^a-z0-9]*k+|[t7+]+[^a-z0-9]*r+[^a-z0-9]*[a4@]+[^a-z0-9]*n+[^a-z0-9]*n+[^a-z0-9]*y+|w+[^a-z0-9]*[e3]+[^a-z0-9]*[t7+]+[^a-z0-9]*b+[^a-z0-9]*[a4@]+[^a-z0-9]*c+[^a-z0-9]*k+|c+[^a-z0-9]*[o0]+[^a-z0-9]*[o0]+[^a-z0-9]*n+|d+[^a-z0-9]*y+[^a-z0-9]*k+[^a-z0-9]*[e3]+|[g9]+[^a-z0-9]*[o0]+[^a-z0-9]*[o0]+[^a-z0-9]*k+|p+[^a-z0-9]*[a4@]+[^a-z0-9]*k+[^a-z0-9]*[i1!|l]+|b+[^a-z0-9]*[e3]+[^a-z0-9]*[a4@]+[^a-z0-9]*n+[^a-z0-9]*[e3]+[^a-z0-9]*r+)([^a-z0-9]*[s5$]+)?($|[^a-z0-9])');
+  var BAD_EXTRA = new RegExp('(^|[^a-z0-9])(r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[e3]+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[e3]+[^a-z0-9]*d+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[e3]+[^a-z0-9]*r+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[e3]+[^a-z0-9]*[s5$]+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[i1!|l]+[^a-z0-9]*n+[^a-z0-9]*[g9]+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[i1!|l]+[^a-z0-9]*[s5$]+[^a-z0-9]*[t7+]+|r+[^a-z0-9]*[a4@]+[^a-z0-9]*p[^a-z0-9]*[i1!|l]+[^a-z0-9]*[s5$]+[^a-z0-9]*[t7+]+[^a-z0-9]*[s5$]+|[s5$]+[^a-z0-9]*l+[^a-z0-9]*[a4@]+[^a-z0-9]*v+[^a-z0-9]*[e3]+|[s5$]+[^a-z0-9]*l+[^a-z0-9]*[a4@]+[^a-z0-9]*v+[^a-z0-9]*[e3]+[^a-z0-9]*[s5$]+|[s5$]+[^a-z0-9]*l+[^a-z0-9]*[a4@]+[^a-z0-9]*v+[^a-z0-9]*[e3]+[^a-z0-9]*r+[^a-z0-9]*y+|m+[^a-z0-9]*[o0]+[^a-z0-9]*l+[^a-z0-9]*[e3]+[^a-z0-9]*[s5$]+[^a-z0-9]*[t7+]+|m+[^a-z0-9]*[o0]+[^a-z0-9]*l+[^a-z0-9]*[e3]+[^a-z0-9]*[s5$]+[^a-z0-9]*[t7+]+[^a-z0-9]*[e3]+[^a-z0-9]*r+|m+[^a-z0-9]*[o0]+[^a-z0-9]*l+[^a-z0-9]*[e3]+[^a-z0-9]*[s5$]+[^a-z0-9]*[t7+]+[^a-z0-9]*[e3]+[^a-z0-9]*d+|p+[^a-z0-9]*[e3]+[^a-z0-9]*d+[^a-z0-9]*[o0]+|p+[^a-z0-9]*[e3]+[^a-z0-9]*d+[^a-z0-9]*[o0]+[^a-z0-9]*[s5$]+|p+[^a-z0-9]*[e3]+[^a-z0-9]*d+[^a-z0-9]*[o0]+[^a-z0-9]*p+[^a-z0-9]*h+[^a-z0-9]*[i1!|l]+[^a-z0-9]*l+[^a-z0-9]*[e3]+|p+[^a-z0-9]*[a4@]+[^a-z0-9]*[e3]+[^a-z0-9]*d+[^a-z0-9]*[o0]+[^a-z0-9]*p+[^a-z0-9]*h+[^a-z0-9]*[i1!|l]+[^a-z0-9]*l+[^a-z0-9]*[e3]+|n+[^a-z0-9]*[a4@]+[^a-z0-9]*z+[^a-z0-9]*[i1!|l]+|n+[^a-z0-9]*[a4@]+[^a-z0-9]*z+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[s5$]+|h+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[t7+]+[^a-z0-9]*l+[^a-z0-9]*[e3]+[^a-z0-9]*r+|k+[^a-z0-9]*y+[^a-z0-9]*[s5$]+|k+[^a-z0-9]*[i1!|l]+[^a-z0-9]*l+[^a-z0-9]*l+[^a-z0-9]*y+[^a-z0-9]*o+[^a-z0-9]*u+[^a-z0-9]*r+[^a-z0-9]*[s5$]+[^a-z0-9]*[e3]+[^a-z0-9]*l+[^a-z0-9]*f+|p+[^a-z0-9]*[o0]+[^a-z0-9]*r+[^a-z0-9]*n+|p+[^a-z0-9]*[o0]+[^a-z0-9]*r+[^a-z0-9]*n+[^a-z0-9]*[o0]+|c+[^a-z0-9]*u+[^a-z0-9]*m+)([^a-z0-9]*[s5$]+)?($|[^a-z0-9])');
   function isBad(s) {
     var t = String(s || "").normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f\u00ad\u200b-\u200f\u2060\ufeff]/g, "");
-    return BAD.test(t.replace(/[аеорсхуіѕ]/g, function (c) { return "aeopcxyis".charAt("аеорсхуіѕ".indexOf(c)); }));
+    var normalized = t.replace(/[аеорсхуіѕ]/g, function (c) { return "aeopcxyis".charAt("аеорсхуіѕ".indexOf(c)); });
+    return BAD.test(normalized) || BAD_EXTRA.test(normalized);
   }
   function clean(s, n) { if (isBad(s)) return "[filtered]".slice(0, n); return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, n); }
   function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
@@ -1265,7 +1267,9 @@
     var err = $("div", "mwc-err", "");
     var go = $("button", "mwc-primary", "Continue"); go.type = "button";
     function submit() {
-      var n = clean(inp.value.replace(/\s+/g, " ").trim(), 20);
+      var rawName = inp.value.replace(/\s+/g, " ").trim();
+      if (isBad(rawName)) { toast("That name is not allowed"); return; }
+      var n = clean(rawName, 20);
       if (n.length < 2) { shake(inp); err.textContent = "Names need at least 2 characters."; return; }
       if (reserved(n) && !S.owner && normName(n) !== normName(S.staffUser || "")) { shake(inp); err.textContent = "That name is reserved."; return; }
       if(profileLocked(S.did)&&!S.owner){shake(inp);err.textContent="Your username is locked by staff.";return}
@@ -1581,7 +1585,7 @@
   }
   function sendOut(c) {
     if (!S.name) { renderGate(); return false; }
-    if (isBad(c.text) || isBad(S.name)) { toast("That is not allowed here"); return false; }
+    if (isBad(c.text) || isBad(S.name)) { E.input.value = ""; updateSend(); shake(E.input); notice("Message blocked", [["Not sent", "That word is not allowed in chat"]], "red"); return false; }
     if (lockInfo()) { updateComposer(); return false; }
     var key = S.active, pd = peerOf(key);
     if (pd && !S.peers[pd]) { toast(dmName(pd) + " is offline"); return false; }

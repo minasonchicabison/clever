@@ -271,7 +271,7 @@ body.mw-starting > :first-child {
   opacity: 1 !important;
   pointer-events: auto !important;
 }
-            .mw-logo{--logo-o:color-mix(in srgb,var(--mw-g1) 55%,var(--mw-g2));--logo-a:color-mix(in srgb,var(--mw-accent) 42%,#fff);--logo-b:color-mix(in srgb,var(--mw-accent) 88%,#fff);overflow:visible}.mw-logo .mw-o{fill:var(--logo-o);stroke:var(--logo-o)}.mw-logo .mw-s0{stop-color:var(--logo-a)}.mw-logo .mw-s1{stop-color:var(--logo-b)}.mw-logo .mw-hat{display:none}.mw-boot-core .mw-logo{width:54px;height:32px}html[data-mw-theme="christmas"] .mw-logo{--logo-o:#178a4c;--logo-a:#fff;--logo-b:#d9ecff}html[data-mw-theme="christmas"] .mw-logo .mw-hat{display:inline}
+            .mw-logo{--logo-o:color-mix(in srgb,var(--mw-g1) 55%,var(--mw-g2));--logo-a:color-mix(in srgb,var(--mw-accent) 42%,#fff);--logo-b:color-mix(in srgb,var(--mw-accent) 88%,#fff);overflow:visible}.mw-logo .mw-o{fill:var(--logo-o);stroke:var(--logo-o)}.mw-logo .mw-s0{stop-color:var(--logo-a)}.mw-logo .mw-s1{stop-color:var(--logo-b)}.mw-logo .mw-hat{display:none}.mw-boot-core .mw-logo{width:28px;height:17px;max-width:100%;max-height:100%;display:block;object-fit:contain}html[data-mw-theme="christmas"] .mw-logo{--logo-o:#178a4c;--logo-a:#fff;--logo-b:#d9ecff}html[data-mw-theme="christmas"] .mw-logo .mw-hat{display:inline}
         ]]></style>
         <script><![CDATA[
 			(function () {
@@ -395,7 +395,7 @@ body.mw-starting > :first-child {
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
         <script src="./app/classic/minason-classic.js?v=xmas-plow-2.3.0"></script>
         <script src="./app/classic/minason-schedule.js?v=2.2.0"></script>
-        <script src="./app/classic/minason-chat.js?v=3.2.9"></script>
+        <script src="./app/classic/minason-chat.js?v=3.2.10"></script>
         <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
         <script src="./app/classic/minason-fx-layout-fix.js?v=2"></script>
       </body>

@@ -120,8 +120,13 @@ create trigger mwc_chat_locked_insert_guard
 before insert on public.mwc_chat_messages
 for each row execute function public.mwc_reject_message_when_chat_locked();
 
+-- The site uses the publishable key without Supabase Auth sign-in, so its
+-- Realtime JWT runs as anon. Table grants are required in addition to RLS.
+-- The policies below continue to restrict access by channel and extension.
+grant select, insert on table realtime.messages to anon, authenticated;
+
 -- Private channels require SELECT + INSERT policies on Supabase's managed
--- realtime.messages table. Do not alter or grant on that managed table.
+-- realtime.messages table. Do not alter or grant broad access beyond these roles.
 drop policy if exists "mwc_chat_realtime_read" on realtime.messages;
 create policy "mwc_chat_realtime_read"
 on realtime.messages

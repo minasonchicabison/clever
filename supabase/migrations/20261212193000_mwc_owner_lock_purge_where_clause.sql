@@ -147,7 +147,7 @@ $mwc$;
 -- Supabase assigns these users the authenticated role, so the private-channel
 -- policies and grants below must cover authenticated clients.
 -- The policies below continue to restrict access by channel and extension.
-grant select, insert on table realtime.messages to anon, authenticated;
+grant select, insert on table realtime.messages to authenticated;
 
 -- Private channels require SELECT + INSERT policies on Supabase's managed
 -- realtime.messages table. Do not alter or grant broad access beyond these roles.
@@ -155,7 +155,7 @@ drop policy if exists "mwc_chat_realtime_read" on realtime.messages;
 create policy "mwc_chat_realtime_read"
 on realtime.messages
 for select
-to anon, authenticated
+to authenticated
 using (
   (select realtime.topic()) = 'minason-chat'
   and realtime.messages.extension in ('broadcast', 'presence')
@@ -165,7 +165,7 @@ drop policy if exists "mwc_chat_realtime_send" on realtime.messages;
 create policy "mwc_chat_realtime_send"
 on realtime.messages
 for insert
-to anon, authenticated
+to authenticated
 with check (
   (select realtime.topic()) = 'minason-chat'
   and (

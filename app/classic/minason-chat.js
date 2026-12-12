@@ -139,10 +139,13 @@
     "χ":"x","у":"y","ү":"y","ᴢ":"z","з":"z"
   };
   var BAD_NAME_PARTS = [
-    "nigger","nigga","faggot","fag","retard","kike","spic","chink","tranny",
-    "wetback","dyke","rape","rapist","raped","rapes","raping","slave","slaves",
-    "slavery","molest","molester","molested","pedo","pedos","pedophile",
-    "paedophile","nazi","nazis","hitler","porn","porno"
+    "nigger","niggers","nigga","niggas","niggah","niggaz","niglet","niglets","nigglet","nigglets",
+    "faggot","faggots","fag","fags","kike","kikes","spic","spics","chink","chinks","tranny","trannies",
+    "wetback","wetbacks","dyke","dykes","retard","retards","rape","rapist","raped","rapes","raping",
+    "slave","slaves","slavery","molest","molester","molested","pedo","pedos","pedophile","paedophile",
+    "nazi","nazis","hitler","porn","porno","fuck","fucker","fuckers","fucking","motherfucker",
+    "shit","bullshit","bitch","bitches","asshole","assholes","dickhead","dickheads","cocksucker",
+    "pussy","whore","whores","slut","sluts","cunt","cunts","twat","wanker","blowjob","handjob"
   ];
   function normalizeNameForFilter(value) {
     var t = String(value || "").normalize("NFKD").toLowerCase()
@@ -158,6 +161,11 @@
   }
   function isBadName(n) {
     var raw = String(n || "");
+    var plain = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    /* Plain display names only: prevent emoji, invisible characters, decorative symbols and non-Latin lookalikes. */
+    if (!/^[A-Za-z0-9]+(?:[ .'-][A-Za-z0-9]+)*$/.test(plain)) return true;
+    if ((plain.match(/[A-Za-z]/g) || []).length < 2) return true;
+    if (/[A-Za-z0-9]\1{3,}/i.test(plain) || /[0-9]{5,}/.test(plain)) return true;
     var normalized = normalizeNameForFilter(raw);
     var compact = normalized.compact;
     var safeCompact = compact.replace(/grape|drape|scrape|trapez|therap/g, " ");

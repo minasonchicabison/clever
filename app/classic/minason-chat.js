@@ -932,7 +932,8 @@
     }, Promise.resolve(false)).then(function (ok) {
       if (!ok) {
         console.warn("Minason Chat message save failed:", lastErr && lastErr.message ? lastErr.message : lastErr);
-        if (!S.historyWriteWarned) {
+        if (/word filter/i.test(lastErr && lastErr.message || "")) filterWarn();
+        else if (!S.historyWriteWarned) {
           S.historyWriteWarned = true;
           toast("Message sent live, but Supabase could not save it. Check the Minason Chat table schema and policies.");
         }
@@ -1233,6 +1234,10 @@
     E.sideDot.classList.toggle("on", other > 0);
   }
   function updateSend() { E.send.classList.toggle("on", E.input.value.trim().length > 0); }
+  function filterWarn() {
+    toast("Message not allowed due to filters");
+    if (E.panel && E.panel.animate) E.panel.animate([{ translate: "0" }, { translate: "-10px" }, { translate: "10px" }, { translate: "-6px" }, { translate: "0" }], 350);
+  }
   function shake(el) { el.classList.remove("mwc-shake"); void el.offsetWidth; el.classList.add("mwc-shake"); }
 
   function openThread(key) {
@@ -1585,7 +1590,7 @@
   }
   function sendOut(c) {
     if (!S.name) { renderGate(); return false; }
-    if (isBad(c.text) || isBad(S.name)) { E.input.value = ""; updateSend(); shake(E.input); notice("Message blocked", [["Not sent", "That word is not allowed in chat"]], "red"); return false; }
+    if (isBad(c.text) || isBad(S.name)) { E.input.value = ""; updateSend(); filterWarn(); return false; }
     if (lockInfo()) { updateComposer(); return false; }
     var key = S.active, pd = peerOf(key);
     if (pd && !S.peers[pd]) { toast(dmName(pd) + " is offline"); return false; }

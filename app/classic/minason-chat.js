@@ -299,7 +299,7 @@
     realtimeFailed: false, realtimeWarned: false,
     threads: { global: { msgs: [], unread: 0 } }, active: "global", peers: {}, tabDid: {},
     open: false, renaming: false, gateMode: "name", admFails: 0, admLock: 0,
-    sb: null, ch: null, ready: false, online: 0, callCount: 0,
+    sb: null, ch: null, ready: false, online: 0, callCount: 0, reconnectTimer: 0, reconnectAttempts: 0,
     inCall: false, joining: false, room: null, callStart: 0, timer: 0, callIsDm: false,
     ring: null, ringTimer: 0, dismissed: {}, lastSend: 0, sheetOpen: false, needAudio: false,
     sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false,
@@ -2385,26 +2385,27 @@
 
     /* ---------- presence ---------- */
   function trackPresence() {
-    if (!S.ch || !S.ready) return;
-    var request;
+    if (!S.ch || !S.ready) return Promise.resolve(false);
+    var channel = S.ch, request;
     try {
-      request = S.ch.track({
+      request = channel.track({
         did: S.did, name: S.name || "",
         role: S.owner ? "owner" : (S.mod ? "mod" : "user"),
         adm: S.admin ? S.proof : 0, inCall: S.inCall, dm: S.callIsDm
       });
     } catch (err) {
       console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
-      return;
+      return Promise.reject(err);
     }
-    if (request && typeof request.then === "function") {
-      request.then(function (status) {
-        var result = typeof status === "string" ? status : (status && status.status);
-        if (result && result !== "ok") console.warn("Minason Chat presence update returned:", result);
-      }).catch(function (err) {
-        console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
-      });
-    }
+    return Promise.resolve(request).then(function (status) {
+      var result = typeof status === "string" ? status : (status && status.status);
+      if (result && result !== "ok") throw new Error("Presence update returned " + result);
+      if (S.ch === channel && S.ready) onPresence();
+      return true;
+    }).catch(function (err) {
+      console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
+      throw err;
+    });
   }
   function onPresence() {
     var st = S.ch.presenceState(), peers = {}, tabDid = {}, dids = {}, cc = 0;
@@ -2424,12 +2425,37 @@
     renderHead(); renderSide(); updateComposer();
     if (S.inCall && S.sheetOpen) renderCall();
   }
+  function scheduleRealtimeReconnect(err) {
+    S.ready = false;
+    S.realtimeFailed = true;
+    S.chatLockLoading = false;
+    updateComposer();
+    if (!S.realtimeWarned) {
+      S.realtimeWarned = true;
+      toast("Chat Realtime disconnected. Retrying connection; check Supabase Realtime permissions if it persists.");
+    }
+    console.warn("Minason Chat Realtime connection error:", err || "unknown error");
+    if (S.reconnectTimer) return;
+    var attempt = Math.min(S.reconnectAttempts || 0, 5);
+    var delay = Math.min(30000, 1500 * Math.pow(2, attempt));
+    S.reconnectAttempts = attempt + 1;
+    S.reconnectTimer = setTimeout(function () {
+      S.reconnectTimer = 0;
+      var oldChannel = S.ch;
+      S.ch = null;
+      var cleanup = oldChannel && S.sb
+        ? S.sb.removeChannel(oldChannel).catch(function () {})
+        : Promise.resolve();
+      Promise.resolve(cleanup).then(function () { connect(); });
+    }, delay);
+  }
+
   function connect() {
     if (!cfgOK()) return;
     loadScript(SUPABASE_JS, function () { return !!window.supabase; }).then(function () {
       S.sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, { realtime: { params: { eventsPerSecond: 10 } } });
-      S.ch = S.sb.channel(CONFIG.channel, { config: { private: true, broadcast: { self: false }, presence: { key: S.id } } });
-      S.ch.on("broadcast", { event: "msg" }, function (m) { onMsg(m.payload); })
+      var channel = S.ch = S.sb.channel(CONFIG.channel, { config: { private: true, broadcast: { self: false }, presence: { key: S.id } } });
+      channel.on("broadcast", { event: "msg" }, function (m) { onMsg(m.payload); })
         .on("broadcast", { event: "dm" }, function (m) { onDm(m.payload); })
         .on("broadcast", { event: "ring" }, function (m) { onRing(m.payload); })
         .on("broadcast", { event: "mod" }, function (m) { applyMod(m.payload); })
@@ -2444,32 +2470,37 @@
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
         .subscribe(function (status, err) {
-          if(status==="SUBSCRIBED"){
-            S.ready=true; S.realtimeFailed=false;
-            refreshOwnerChatLock().then(function(){ if(!S.chatLocked) loadPersistentHistory(); });
-            loadStaffDir();fetchAnnouncements();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready){loadStaffDir();fetchAnnouncements()}},60000);
-            clearInterval(S.chatLockTimer);S.chatLockTimer=setInterval(function(){if(S.ready&&!S.chatLockChanging&&!S.chatLockChecking)refreshOwnerChatLock()},10000);
-            trackPresence();loadProfile(S.did).then(function(){saveProfile()});if(S.admin)setTimeout(sendSync,700);
+          if (S.ch !== channel) return;
+          if (status === "SUBSCRIBED") {
+            S.ready = true;
+            S.realtimeFailed = false;
+            S.realtimeWarned = false;
+            S.reconnectAttempts = 0;
+            if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = 0; }
+            refreshOwnerChatLock().then(function () { if (!S.chatLocked) loadPersistentHistory(); });
+            loadStaffDir();
+            fetchAnnouncements();
+            clearInterval(STAFF.timer);
+            STAFF.timer = setInterval(function () { if (S.ready) { loadStaffDir(); fetchAnnouncements(); } }, 60000);
+            clearInterval(S.chatLockTimer);
+            S.chatLockTimer = setInterval(function () {
+              if (S.ready && !S.chatLockChanging && !S.chatLockChecking) refreshOwnerChatLock();
+            }, 10000);
+            trackPresence().catch(function () {});
+            loadProfile(S.did).then(function () { saveProfile(); });
+            if (S.admin) setTimeout(sendSync, 700);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            scheduleRealtimeReconnect(err || status);
           }
-          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-            S.ready = false; S.realtimeFailed = true; S.chatLockLoading = false;
-            console.warn("Minason Chat Realtime subscription failed:", err || status);
-            updateComposer();
-            if (!S.realtimeWarned) {
-              S.realtimeWarned = true;
-              toast("Chat Realtime could not connect. Check the latest Minason Chat SQL repair and refresh.");
-            }
-          }
-          renderMeta(); renderSide();
+          renderMeta();
+          renderSide();
         });
     }).catch(function (err) {
-      S.ready = false; S.realtimeFailed = true; S.chatLockLoading = false;
-      console.warn("Minason Chat startup failed:", err && err.message ? err.message : err);
-      renderMeta(); updateComposer();
-      if (!S.realtimeWarned) { S.realtimeWarned = true; toast("Chat could not start. Check the Supabase connection and Realtime policies."); }
+      scheduleRealtimeReconnect(err);
+      renderMeta();
+      updateComposer();
     });
   }
-
   /* ---------- ringing / dynamic island ---------- */
   var ac = null, ringIv = 0;
   function chime() {

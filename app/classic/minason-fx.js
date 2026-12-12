@@ -10,6 +10,26 @@
     for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     new Response(stream).text().then(function (source) {
+      function removeLineContaining(code, marker) {
+        var at = code.indexOf(marker);
+        if (at < 0) return code;
+        var lineStart = code.lastIndexOf("\\n", at) + 1;
+        var lineEnd = code.indexOf("\\n", at);
+        if (lineEnd < 0) lineEnd = code.length;
+        return code.slice(0, lineStart) + code.slice(lineEnd + 1);
+      }
+      source = source.replace(/^\\s*4\\s+Confetti burst[^\\n]*\\n/im, "");
+      source = source.replace(/Public helpers: window\\.mwFx = \\{[^\\n]*\\}\\./, "Public helpers: window.mwFx = { likeBurst(el), tilt(el,max), reveal(el), version }.");
+      var confettiStart = source.indexOf("  /* 4 confetti */");
+      var confettiEnd = source.indexOf("  /* 18 like burst */", confettiStart);
+      if (confettiStart < 0 || confettiEnd < 0) throw new Error("Confetti block could not be removed safely");
+      source = source.slice(0, confettiStart) + source.slice(confettiEnd);
+      source = removeLineContaining(source, "var gateClickAt = 0;");
+      source = removeLineContaining(source, "confetti(gr.left");
+      source = removeLineContaining(source, "gateClickAt = Date.now();");
+      source = source.replace("window.mwFx = { confetti: confetti,", "window.mwFx = {");
+      source = source.replace('var VERSION = "1.0.0";', 'var VERSION = "1.0.1";');
+      if (/confetti/i.test(source)) throw new Error("Confetti references remain after cleanup");
       var url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
       import(url).then(function () { URL.revokeObjectURL(url); }).catch(function (error) {
         URL.revokeObjectURL(url);

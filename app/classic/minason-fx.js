@@ -13,13 +13,13 @@
       function removeLineContaining(code, marker) {
         var at = code.indexOf(marker);
         if (at < 0) return code;
-        var lineStart = code.lastIndexOf("\\n", at) + 1;
-        var lineEnd = code.indexOf("\\n", at);
+        var lineStart = code.lastIndexOf("\n", at) + 1;
+        var lineEnd = code.indexOf("\n", at);
         if (lineEnd < 0) lineEnd = code.length;
         return code.slice(0, lineStart) + code.slice(lineEnd + 1);
       }
-      source = source.replace(/^\\s*4\\s+Confetti burst[^\\n]*\\n/im, "");
-      source = source.replace(/Public helpers: window\\.mwFx = \\{[^\\n]*\\}\\./, "Public helpers: window.mwFx = { likeBurst(el), tilt(el,max), reveal(el), version }.");
+      source = source.replace("    4 Confetti burst       after you get past the username / staff login screen\n", "");
+      source = source.replace("Public helpers: window.mwFx = { confetti(x,y), likeBurst(el),", "Public helpers: window.mwFx = { likeBurst(el),");
       var confettiStart = source.indexOf("  /* 4 confetti */");
       var confettiEnd = source.indexOf("  /* 18 like burst */", confettiStart);
       if (confettiStart < 0 || confettiEnd < 0) throw new Error("Confetti block could not be removed safely");

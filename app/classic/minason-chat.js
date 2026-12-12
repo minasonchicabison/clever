@@ -123,7 +123,12 @@
     el.textContent = ((name || "?").trim()[0] || "?").toUpperCase();
     el.style.background = "hsl(" + hue(name || "?") + ",55%,46%)";
   }
-  function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, n); }
+  var BAD = new RegExp('(n+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[e3]+[^a-z0-9]*r+|n+[^a-z0-9]*[i1!|l]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[a4@]+|f+[^a-z0-9]*[a4@]+[^a-z0-9]*[g9]+[^a-z0-9]*[g9]+[^a-z0-9]*[o0]+[^a-z0-9]*[t7+]+)|(^|[^a-z0-9])(f+[^a-z0-9]*[a4@]+[^a-z0-9]*[g9]+|r+[^a-z0-9]*[e3]+[^a-z0-9]*[t7+]+[^a-z0-9]*[a4@]+[^a-z0-9]*r+[^a-z0-9]*d+|k+[^a-z0-9]*[i1!|l]+[^a-z0-9]*k+[^a-z0-9]*[e3]+|[s5$]+[^a-z0-9]*p+[^a-z0-9]*[i1!|l]+[^a-z0-9]*c+|c+[^a-z0-9]*h+[^a-z0-9]*[i1!|l]+[^a-z0-9]*n+[^a-z0-9]*k+|[t7+]+[^a-z0-9]*r+[^a-z0-9]*[a4@]+[^a-z0-9]*n+[^a-z0-9]*n+[^a-z0-9]*y+|w+[^a-z0-9]*[e3]+[^a-z0-9]*[t7+]+[^a-z0-9]*b+[^a-z0-9]*[a4@]+[^a-z0-9]*c+[^a-z0-9]*k+|c+[^a-z0-9]*[o0]+[^a-z0-9]*[o0]+[^a-z0-9]*n+|d+[^a-z0-9]*y+[^a-z0-9]*k+[^a-z0-9]*[e3]+|[g9]+[^a-z0-9]*[o0]+[^a-z0-9]*[o0]+[^a-z0-9]*k+|p+[^a-z0-9]*[a4@]+[^a-z0-9]*k+[^a-z0-9]*[i1!|l]+|b+[^a-z0-9]*[e3]+[^a-z0-9]*[a4@]+[^a-z0-9]*n+[^a-z0-9]*[e3]+[^a-z0-9]*r+)([^a-z0-9]*[s5$]+)?($|[^a-z0-9])');
+  function isBad(s) {
+    var t = String(s || "").normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f\u00ad\u200b-\u200f\u2060\ufeff]/g, "");
+    return BAD.test(t.replace(/[аеорсхуіѕ]/g, function (c) { return "aeopcxyis".charAt("аеорсхуіѕ".indexOf(c)); }));
+  }
+  function clean(s, n) { if (isBad(s)) return "[filtered]".slice(0, n); return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, n); }
   function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
   function fmtDur(s) {
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
@@ -1265,7 +1270,7 @@
       if (reserved(n) && !S.owner && normName(n) !== normName(S.staffUser || "")) { shake(inp); err.textContent = "That name is reserved."; return; }
       if(profileLocked(S.did)&&!S.owner){shake(inp);err.textContent="Your username is locked by staff.";return}
       if(S.name&&!S.owner&&!canChangeUsername()){shake(inp);err.textContent="You have used all 3 username changes in the last 24 hours. An OWNER can reset your limit.";return}
-      if(S.name&&n===S.name){S.renaming=false;renderGate();return}var oldName=S.name;if(oldName)rememberUsername(oldName,!S.owner);S.name=n;S.renaming=false;lsSet("mwc-name",n);saveProfile();
+      if(isBad(n)){toast("That name is not allowed");return}      if(S.name&&n===S.name){S.renaming=false;renderGate();return}var oldName=S.name;if(oldName)rememberUsername(oldName,!S.owner);S.name=n;S.renaming=false;lsSet("mwc-name",n);saveProfile();
       trackPresence(); renderGate(); renderHead(); renderMeta();
       setTimeout(function () { E.input.focus(); }, 80);
     }
@@ -1576,6 +1581,7 @@
   }
   function sendOut(c) {
     if (!S.name) { renderGate(); return false; }
+    if (isBad(c.text) || isBad(S.name)) { toast("That is not allowed here"); return false; }
     if (lockInfo()) { updateComposer(); return false; }
     var key = S.active, pd = peerOf(key);
     if (pd && !S.peers[pd]) { toast(dmName(pd) + " is offline"); return false; }

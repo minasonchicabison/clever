@@ -125,7 +125,8 @@ for each row execute function public.mwc_reject_message_when_chat_locked();
 do $mwc$
 begin
   if to_regclass('public.mwc_chat_profiles') is not null then
-    grant select, insert, update on table public.mwc_chat_profiles to authenticated;
+    execute 'alter table public.mwc_chat_profiles enable row level security';
+    execute 'grant select, insert, update on table public.mwc_chat_profiles to authenticated';
 
     execute 'drop policy if exists "mwc_chat_profiles_authenticated_read" on public.mwc_chat_profiles';
     execute 'create policy "mwc_chat_profiles_authenticated_read"

@@ -175,7 +175,8 @@ with check (
       and (
         realtime.messages.event not in ('msg', 'dm')
         or realtime.messages.event = 'chat-control'
-        or not coalesce((select c.is_locked from public.mwc_chat_control c where c.id = 1), false)
+        or realtime.messages.event is null
+        or not coalesce((public.mwc_chat_control_state() ->> 'locked')::boolean, false)
       )
     )
   )

@@ -299,7 +299,7 @@
     realtimeFailed: false, realtimeWarned: false,
     threads: { global: { msgs: [], unread: 0 } }, active: "global", peers: {}, tabDid: {},
     open: false, renaming: false, gateMode: "name", admFails: 0, admLock: 0,
-    sb: null, ch: null, ready: false, online: 0, callCount: 0, reconnectTimer: 0, reconnectAttempts: 0,
+    sb: null, ch: null, ready: false, online: 0, callCount: 0, reconnectTimer: 0, reconnectAttempts: 0, authSetupNeeded: false,
     inCall: false, joining: false, room: null, callStart: 0, timer: 0, callIsDm: false,
     ring: null, ringTimer: 0, dismissed: {}, lastSend: 0, sheetOpen: false, needAudio: false,
     sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false,
@@ -2395,7 +2395,7 @@
       });
     } catch (err) {
       console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
-      return Promise.reject(err);
+      return Promise.resolve(false);
     }
     return Promise.resolve(request).then(function (status) {
       var result = typeof status === "string" ? status : (status && status.status);
@@ -2404,7 +2404,6 @@
       return true;
     }).catch(function (err) {
       console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
-      if (S.ch === channel && S.ready) scheduleRealtimeReconnect(err);
       return false;
     });
   }
@@ -2426,17 +2425,65 @@
     renderHead(); renderSide(); updateComposer();
     if (S.inCall && S.sheetOpen) renderCall();
   }
+  function ensureRealtimeAuth(client) {
+    if (!client || !client.auth || typeof client.auth.getSession !== "function" ||
+        typeof client.auth.signInAnonymously !== "function") {
+      var unsupported = new Error("Supabase anonymous authentication is unavailable in this client.");
+      unsupported.mwcAnonymousAuth = true;
+      return Promise.reject(unsupported);
+    }
+
+    function signIn() {
+      return client.auth.signInAnonymously().then(function (result) {
+        if (result && result.error) {
+          var authError = result.error;
+          authError.mwcAnonymousAuth = true;
+          throw authError;
+        }
+        var session = result && result.data && result.data.session;
+        if (!session || !session.access_token) {
+          var missingSession = new Error("Supabase did not return an anonymous session.");
+          missingSession.mwcAnonymousAuth = true;
+          throw missingSession;
+        }
+        return session;
+      });
+    }
+
+    return client.auth.getSession().then(function (result) {
+      if (result && result.error) throw result.error;
+      var session = result && result.data && result.data.session;
+      return session && session.access_token ? session : signIn();
+    });
+  }
+
+  function authSetupFailed(err) {
+    S.ready = false;
+    S.realtimeFailed = true;
+    S.authSetupNeeded = true;
+    S.chatLockLoading = false;
+    updateComposer();
+    console.error("Minason Chat anonymous authentication failed:", err || "unknown error");
+    if (!S.realtimeWarned) {
+      S.realtimeWarned = true;
+      var detail = String(err && err.message ? err.message : "Anonymous sign-in was rejected").slice(0, 130);
+      toast("Enable Anonymous Sign-Ins in Supabase Authentication, then refresh. " + detail);
+    }
+    renderMeta();
+    renderSide();
+  }
+
   function scheduleRealtimeReconnect(err) {
     S.ready = false;
     S.realtimeFailed = true;
     S.chatLockLoading = false;
     updateComposer();
+    console.warn("Minason Chat Realtime connection error:", err || "unknown error");
     if (!S.realtimeWarned) {
       S.realtimeWarned = true;
-      toast("Chat Realtime disconnected. Retrying connection; check Supabase Realtime permissions if it persists.");
+      toast("Chat connection failed. Check Supabase Realtime settings and policies.");
     }
-    console.warn("Minason Chat Realtime connection error:", err || "unknown error");
-    if (S.reconnectTimer) return;
+    if (S.reconnectTimer || S.authSetupNeeded) return;
     var attempt = Math.min(S.reconnectAttempts || 0, 5);
     var delay = Math.min(30000, 1500 * Math.pow(2, attempt));
     S.reconnectAttempts = attempt + 1;
@@ -2452,50 +2499,68 @@
   }
 
   function connect() {
-    if (!cfgOK()) return;
+    if (!cfgOK() || S.authSetupNeeded) return;
     loadScript(SUPABASE_JS, function () { return !!window.supabase; }).then(function () {
-      S.sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, { realtime: { params: { eventsPerSecond: 10 } } });
-      var channel = S.ch = S.sb.channel(CONFIG.channel, { config: { private: true, broadcast: { self: false }, presence: { key: S.id } } });
-      channel.on("broadcast", { event: "msg" }, function (m) { onMsg(m.payload); })
-        .on("broadcast", { event: "dm" }, function (m) { onDm(m.payload); })
-        .on("broadcast", { event: "ring" }, function (m) { onRing(m.payload); })
-        .on("broadcast", { event: "mod" }, function (m) { applyMod(m.payload); })
-        .on("broadcast", { event:"modsync" }, function(m){onSync(m.payload)})
-        .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
-        .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
-        .on("broadcast",{event:"chat-control"},function(){refreshOwnerChatLock()})
-        .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
-        .on("broadcast",{event:"announce-end"},function(m){var p=m&&m.payload||{};if(p.id)annEndLocal(String(p.id))})
-        .on("broadcast",{event:"announce"},function(m){var p=m&&m.payload||{},n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;if(p.id&&p.body){var id=String(p.id);if(!ANN.seen[id]&&!ANN.q.some(function(x){return x.id===id})&&(!ANN.current||ANN.current.id!==id)){ANN.q.push({id:id,body:annText(p.body,500),from:clean(p.from,24).trim()||"Staff",label:clean(p.label,16).trim()||"STAFF",ts:Number(p.ts)||Date.now(),duration:Math.max(1000,Math.min(30000,Number(p.duration)||10000))});showNextAnnouncement()}}else fetchAnnouncements()})
-        .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:SYS})})
-        .on("presence", { event: "sync" }, onPresence)
-        .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
-        .subscribe(function (status, err) {
-          if (S.ch !== channel) return;
-          if (status === "SUBSCRIBED") {
-            S.ready = true;
-            S.realtimeFailed = false;
-            S.realtimeWarned = false;
-            S.reconnectAttempts = 0;
-            if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = 0; }
-            refreshOwnerChatLock().then(function () { if (!S.chatLocked) loadPersistentHistory(); });
-            loadStaffDir();
-            fetchAnnouncements();
-            clearInterval(STAFF.timer);
-            STAFF.timer = setInterval(function () { if (S.ready) { loadStaffDir(); fetchAnnouncements(); } }, 60000);
-            clearInterval(S.chatLockTimer);
-            S.chatLockTimer = setInterval(function () {
-              if (S.ready && !S.chatLockChanging && !S.chatLockChecking) refreshOwnerChatLock();
-            }, 10000);
-            trackPresence().catch(function () {});
-            loadProfile(S.did).then(function () { saveProfile(); });
-            if (S.admin) setTimeout(sendSync, 700);
-          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-            scheduleRealtimeReconnect(err || status);
-          }
-          renderMeta();
-          renderSide();
+      if (!S.sb) {
+        S.sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+          realtime: { params: { eventsPerSecond: 10 } },
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
         });
+      }
+      var client = S.sb;
+      return ensureRealtimeAuth(client).then(function () {
+        var channel = S.ch = client.channel(CONFIG.channel, {
+          config: { private: true, broadcast: { self: false, ack: true }, presence: { key: S.id } }
+        });
+        channel.on("broadcast", { event: "msg" }, function (m) { onMsg(m.payload); })
+          .on("broadcast", { event: "dm" }, function (m) { onDm(m.payload); })
+          .on("broadcast", { event: "ring" }, function (m) { onRing(m.payload); })
+          .on("broadcast", { event: "mod" }, function (m) { applyMod(m.payload); })
+          .on("broadcast", { event:"modsync" }, function(m){onSync(m.payload)})
+          .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
+          .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
+          .on("broadcast",{event:"chat-control"},function(){refreshOwnerChatLock()})
+          .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
+          .on("broadcast",{event:"announce-end"},function(m){var p=m&&m.payload||{};if(p.id)annEndLocal(String(p.id))})
+          .on("broadcast",{event:"announce"},function(m){var p=m&&m.payload||{},n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;if(p.id&&p.body){var id=String(p.id);if(!ANN.seen[id]&&!ANN.q.some(function(x){return x.id===id})&&(!ANN.current||ANN.current.id!==id)){ANN.q.push({id:id,body:annText(p.body,500),from:clean(p.from,24).trim()||"Staff",label:clean(p.label,16).trim()||"STAFF",ts:Number(p.ts)||Date.now(),duration:Math.max(1000,Math.min(30000,Number(p.duration)||10000))});showNextAnnouncement()}}else fetchAnnouncements()})
+          .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:SYS})})
+          .on("presence", { event: "sync" }, onPresence)
+          .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
+          .subscribe(function (status, err) {
+            if (S.ch !== channel) return;
+            if (status === "SUBSCRIBED") {
+              S.ready = true;
+              S.realtimeFailed = false;
+              S.realtimeWarned = false;
+              S.reconnectAttempts = 0;
+              if (S.reconnectTimer) { clearTimeout(S.reconnectTimer); S.reconnectTimer = 0; }
+              refreshOwnerChatLock().then(function () { if (!S.chatLocked) loadPersistentHistory(); });
+              loadStaffDir();
+              fetchAnnouncements();
+              clearInterval(STAFF.timer);
+              STAFF.timer = setInterval(function () { if (S.ready) { loadStaffDir(); fetchAnnouncements(); } }, 60000);
+              clearInterval(S.chatLockTimer);
+              S.chatLockTimer = setInterval(function () {
+                if (S.ready && !S.chatLockChanging && !S.chatLockChecking) refreshOwnerChatLock();
+              }, 10000);
+              trackPresence();
+              loadProfile(S.did).then(function () { saveProfile(); });
+              if (S.admin) setTimeout(sendSync, 700);
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+              scheduleRealtimeReconnect(err || status);
+            }
+            renderMeta();
+            renderSide();
+          });
+      }).catch(function (err) {
+        if (err && err.mwcAnonymousAuth) {
+          authSetupFailed(err);
+          return;
+        }
+        scheduleRealtimeReconnect(err);
+        renderMeta();
+        updateComposer();
+      });
     }).catch(function (err) {
       scheduleRealtimeReconnect(err);
       renderMeta();

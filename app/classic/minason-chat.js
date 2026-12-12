@@ -295,6 +295,7 @@
     id: uid(), did: didSaved, name: lsGet("mwc-name"), admin: false, owner: false, mod: false, proof: "", token: "", perms: {}, staffLabel: "", staffUser: "", prefill: "",
     profile: { avatarData:String(savedProfile.avatarData||""), usernameHistory:Array.isArray(savedProfile.usernameHistory)?savedProfile.usernameHistory.filter(function(n){return !isBadName(n)}).slice(-50):[], usernameChanges:Array.isArray(savedProfile.usernameChanges)?savedProfile.usernameChanges.filter(Number.isFinite):[] },
     profiles: {}, profileReady: false, expiryTimer: 0,
+    chatLocked: false, chatLockLoading: true, chatLockAvailable: false, chatLockTimer: 0,
     threads: { global: { msgs: [], unread: 0 } }, active: "global", peers: {}, tabDid: {},
     open: false, renaming: false, gateMode: "name", admFails: 0, admLock: 0,
     sb: null, ch: null, ready: false, online: 0, callCount: 0,
@@ -871,7 +872,7 @@
     });
   }
   function loadPersistentHistory() {
-    if (!S.sb) return Promise.resolve(0);
+    if (!S.sb || S.chatLocked || S.chatLockLoading) return Promise.resolve(0);
     var requestEpoch = historyEpoch;
     var MODERN = "mid,did,display_name,role,text,sticker,reply,created_at";
     var LEGACY = "id,room,sender_did,sender_name,sender_role,body_text,sticker_url,reply,created_at";
@@ -990,6 +991,75 @@
       }
       return ok;
     });
+  }
+  function clearAllThreadsForOwnerLock() {
+    Object.keys(S.threads).forEach(function (key) {
+      var t = S.threads[key];
+      if (t) { t.msgs = []; t.unread = 0; }
+    });
+    S.seenMsg = {};
+    S.active = "global";
+    clearReply();
+    closeMenu();
+    togglePick(false);
+    if (E.list) renderList(true);
+    if (E.sideList) renderSide();
+    updateBadge();
+    updateComposer();
+  }
+  function refreshOwnerChatLock() {
+    if (!S.sb) return Promise.resolve(false);
+    return S.sb.rpc("mwc_chat_control_state").then(function (res) {
+      if (res && res.error) throw res.error;
+      var data = res && res.data || {};
+      var locked = data.locked === true;
+      var changed = !S.chatLockAvailable || locked !== S.chatLocked;
+      S.chatLockAvailable = true;
+      S.chatLockLoading = false;
+      if (locked && !S.chatLocked) clearAllThreadsForOwnerLock();
+      S.chatLocked = locked;
+      if (changed) {
+        updateComposer();
+        if (E.sideList) renderSide();
+        if (E.list) renderList(true);
+      }
+      return locked;
+    }).catch(function (err) {
+      S.chatLockAvailable = false;
+      S.chatLockLoading = false;
+      console.warn("Minason Chat lock state unavailable:", err && err.message ? err.message : err);
+      updateComposer();
+      return false;
+    });
+  }
+  function ownerLockAndPurge() {
+    if (!S.owner) { toast("Only the OWNER can lock or unlock chat"); return; }
+    if (!S.ready || !S.sb || !S.chatLockAvailable || !S.token) {
+      toast("Chat lock is unavailable. Apply the new Supabase owner-lock migration first.");
+      return;
+    }
+    var next = !S.chatLocked;
+    var prompt = next
+      ? "LOCK & PURGE CHAT? This permanently deletes all saved public chat messages and clears every open user's public and DM threads. New public messages and DMs will be blocked until the OWNER unlocks chat. This cannot be undone."
+      : "Unlock Minason Chat for everyone? Messaging and DMs will be available again.";
+    if (!window.confirm(prompt)) return;
+    S.chatLockChanging = true;
+    S.sb.rpc("mwc_owner_lock_purge_chat", { p_token: S.token, p_locked: next }).then(function (res) {
+      if (res && res.error) throw res.error;
+      var data = res && res.data || {};
+      if (data.locked !== next) throw new Error("The server did not confirm the requested lock state");
+      S.chatLocked = next;
+      S.chatLockLoading = false;
+      S.chatLockAvailable = true;
+      if (next) clearAllThreadsForOwnerLock();
+      updateComposer();
+      if (S.ch && S.ready) S.ch.send({ type: "broadcast", event: "chat-control", payload: { locked: next } });
+      toast(next ? "Chat locked and purged for everyone" : "Chat unlocked for everyone");
+    }).catch(function (err) {
+      console.warn("Owner chat lock failed:", err && err.message ? err.message : err);
+      toast("Couldn't change chat lock: " + (err && err.message ? err.message : "Supabase RPC error"));
+      refreshOwnerChatLock();
+    }).then(function () { S.chatLockChanging = false; });
   }
   function forceClearChat() {
     if (!can("clearChat") || !S.ready || !S.sb || S.clearingChat) return;
@@ -1611,11 +1681,12 @@
     return { type:"msg",mid:mid,did:did,name:name,role:role,adm:adm,label:_si?_si.label:"",color:_si?(_si.color||""):"",text:text,sticker:stk,reply:rep,ts:ts,mine:false,avatarData:incomingAvatar };
   }
   function onMsg(p) {
+    if (S.chatLocked) return;
     var m = parseIncoming(p);
     if (m) pushMsgTo("global", m, true);
   }
   function onDm(p) {
-    if (!p || p.to !== S.did) return;
+    if (S.chatLocked || !p || p.to !== S.did) return;
     var m = parseIncoming(p);
     if (!m) return;
     var key = "dm:" + m.did;
@@ -1641,6 +1712,8 @@
     if (sendOut({ text: t })) { E.input.value = ""; updateSend(); }
   }
   function sendOut(c) {
+    if (S.chatLockLoading) { toast("Checking whether chat is locked…"); return false; }
+    if (S.chatLocked) { updateComposer(); toast("Chat is locked by the OWNER"); return false; }
     if (!S.name) { renderGate(); return false; }
     if (isBadName(S.name)) { S.name = ""; lsSet("mwc-name", ""); filterWarn(); renderGate(); return false; }
     if (isBad(c.text)) { E.input.value = ""; updateSend(); filterWarn(); return false; }
@@ -1690,11 +1763,15 @@
   function updateComposer() {
     if (!E.input) return;
     var li = lockInfo(), pd = peerOf(S.active), off = !!pd && !S.peers[pd];
-    var dis = !!li || off;
+    var globalLock = S.chatLocked || S.chatLockLoading;
+    var dis = !!li || off || globalLock;
     E.input.disabled = dis; E.stk.disabled = dis;
-    E.input.placeholder = li ? "You can't send messages right now" : (off ? dmName(pd) + " is offline" : "Message");
-    E.lock.classList.toggle("on", !!li);
-    if (li) {
+    E.input.placeholder = S.chatLocked ? "Chat is locked by the owner" : (S.chatLockLoading ? "Checking chat status…" : (li ? "You can't send messages right now" : (off ? dmName(pd) + " is offline" : "Message")));
+    E.lock.classList.toggle("on", !!li || S.chatLocked);
+    if (S.chatLocked) {
+      E.lock.textContent = "CHAT LOCKED BY OWNER · Public chat and DMs have been purged. Only the OWNER can unlock chat.";
+      togglePick(false);
+    } else if (li) {
       var r = li.rec;
       E.lock.textContent = li.label + " \u00b7 " + remTxt(r.until) + " \u00b7 by " + (r.by || "OWNER / MOD") + " \u2014 " + (r.reason || "No reason given");
       togglePick(false);
@@ -1904,7 +1981,10 @@
       card.appendChild(b);
     }
     if (can("announce")) item("Send announcement", "Pops up for everyone", "", announcePanel);
-    if (S.owner) item("Staff panel", "Roles, colors and PINs", "", staffPanel);
+    if (S.owner) {
+      item("Staff panel", "Roles, colors and PINs", "", staffPanel);
+      item(S.chatLocked ? "Unlock chat" : "Lock & purge chat", S.chatLocked ? "Restore messaging for everyone" : "Lock public chat and DMs; permanently clear history", S.chatLocked ? "gold" : "red", ownerLockAndPurge);
+    }
     if (can("clearChat")) item("Clear public chat", "Deletes the saved history", "red", forceClearChat);
     var c = $("button", "mwc-primary ghost", "Cancel"); c.type = "button"; c.style.marginTop = "8px";
     c.addEventListener("click", function () { closeOv(ov); });
@@ -2277,7 +2357,7 @@
     if (!cfgOK()) return;
     loadScript(SUPABASE_JS, function () { return !!window.supabase; }).then(function () {
       S.sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, { realtime: { params: { eventsPerSecond: 10 } } });
-      S.ch = S.sb.channel(CONFIG.channel, { config: { broadcast: { self: false }, presence: { key: S.id } } });
+      S.ch = S.sb.channel(CONFIG.channel, { config: { private: true, broadcast: { self: false }, presence: { key: S.id } } });
       S.ch.on("broadcast", { event: "msg" }, function (m) { onMsg(m.payload); })
         .on("broadcast", { event: "dm" }, function (m) { onDm(m.payload); })
         .on("broadcast", { event: "ring" }, function (m) { onRing(m.payload); })
@@ -2285,6 +2365,7 @@
         .on("broadcast", { event:"modsync" }, function(m){onSync(m.payload)})
         .on("broadcast",{event:"profile"},function(m){onProfileUpdate(m.payload)})
         .on("broadcast",{event:"clear-chat"},function(m){onForceClear(m.payload)})
+        .on("broadcast",{event:"chat-control"},function(){refreshOwnerChatLock()})
         .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
         .on("broadcast",{event:"announce-end"},function(m){var p=m&&m.payload||{};if(p.id)annEndLocal(String(p.id))})
         .on("broadcast",{event:"announce"},function(m){var p=m&&m.payload||{},n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;if(p.id&&p.body){var id=String(p.id);if(!ANN.seen[id]&&!ANN.q.some(function(x){return x.id===id})&&(!ANN.current||ANN.current.id!==id)){ANN.q.push({id:id,body:annText(p.body,500),from:clean(p.from,24).trim()||"Staff",label:clean(p.label,16).trim()||"STAFF",ts:Number(p.ts)||Date.now(),duration:Math.max(1000,Math.min(30000,Number(p.duration)||10000))});showNextAnnouncement()}}else fetchAnnouncements()})
@@ -2292,7 +2373,13 @@
         .on("presence", { event: "sync" }, onPresence)
         .on("presence", { event: "join" }, function () { clearTimeout(S.syncTimer); S.syncTimer = setTimeout(sendSync, 1200); })
         .subscribe(function (status) {
-          if(status==="SUBSCRIBED"){S.ready=true;loadStaffDir();fetchAnnouncements();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready){loadStaffDir();fetchAnnouncements()}},60000);trackPresence();loadProfile(S.did).then(function(){saveProfile()});loadPersistentHistory();if(S.admin)setTimeout(sendSync,700)}
+          if(status==="SUBSCRIBED"){
+            S.ready=true;
+            refreshOwnerChatLock().then(function(){ if(!S.chatLocked) loadPersistentHistory(); });
+            loadStaffDir();fetchAnnouncements();clearInterval(STAFF.timer);STAFF.timer=setInterval(function(){if(S.ready){loadStaffDir();fetchAnnouncements()}},60000);
+            clearInterval(S.chatLockTimer);S.chatLockTimer=setInterval(function(){if(S.ready&&!S.chatLockChanging)refreshOwnerChatLock()},4000);
+            trackPresence();loadProfile(S.did).then(function(){saveProfile()});if(S.admin)setTimeout(sendSync,700);
+          }
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.ready = false; }
           renderMeta(); renderSide();
         });

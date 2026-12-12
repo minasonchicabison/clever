@@ -130,6 +130,12 @@
     var normalized = t.replace(/[аеорсхуіѕ]/g, function (c) { return "aeopcxyis".charAt("аеорсхуіѕ".indexOf(c)); });
     return BAD.test(normalized) || BAD_EXTRA.test(normalized);
   }
+  /* Names have no spaces to rely on, so also check blocked terms inside joined or stylized names. */
+  function isBadName(n) {
+    var raw = String(n || ""), split = raw.replace(/([a-z])([A-Z])/g, "$1 $2");
+    var t = raw.normalize("NFKD").toLowerCase().replace(/[^a-z0-9@$!|]/g, "").replace(/[4@]/g, "a").replace(/3/g, "e").replace(/[1!|]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/grape|drape|scrape|trapez|therap/g, " ");
+    return isBad(raw) || isBad(split) || /rape|rapist|slave|molest|pedophil|paedophil|nazi|hitler|porn|killyourself|retard/.test(t);
+  }
   function clean(s, n) { if (isBad(s)) return "[filtered]".slice(0, n); return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, n); }
   function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
   function fmtDur(s) {
@@ -263,6 +269,7 @@
     if (info) { S.owner = info.role === "owner"; S.mod = !S.owner; S.perms = info.perms; S.staffLabel = info.label; S.staffColor = info.color || ""; S.staffUser = info.user; }
     else { S.mod = true; S.perms = {}; S.staffLabel = "MOD"; } /* provisional until the staff directory loads */
   })();
+  if (isBadName(S.name)) { S.name = ""; lsSet("mwc-name", ""); }
   if (!S.admin && reserved(S.name)) { S.name = ""; lsSet("mwc-name", ""); }
   (function loadSanc() {
     try {
@@ -1279,7 +1286,9 @@
       if (reserved(n) && !S.owner && normName(n) !== normName(S.staffUser || "")) { shake(inp); err.textContent = "That name is reserved."; return; }
       if(profileLocked(S.did)&&!S.owner){shake(inp);err.textContent="Your username is locked by staff.";return}
       if(S.name&&!S.owner&&!canChangeUsername()){shake(inp);err.textContent="You have used all 3 username changes in the last 24 hours. An OWNER can reset your limit.";return}
-      if(isBad(n)){toast("That name is not allowed");return}      if(S.name&&n===S.name){S.renaming=false;renderGate();return}var oldName=S.name;if(oldName)rememberUsername(oldName,!S.owner);S.name=n;S.renaming=false;lsSet("mwc-name",n);saveProfile();
+      if(isBad(n)){toast("That name is not allowed");return}
+      if(isBadName(n)){toast("That name is not allowed");return}
+      if(S.name&&n===S.name){S.renaming=false;renderGate();return}var oldName=S.name;if(oldName)rememberUsername(oldName,!S.owner);S.name=n;S.renaming=false;lsSet("mwc-name",n);saveProfile();
       trackPresence(); renderGate(); renderHead(); renderMeta();
       setTimeout(function () { E.input.focus(); }, 80);
     }
@@ -1590,7 +1599,8 @@
   }
   function sendOut(c) {
     if (!S.name) { renderGate(); return false; }
-    if (isBad(c.text) || isBad(S.name)) { E.input.value = ""; updateSend(); filterWarn(); return false; }
+    if (isBadName(S.name)) { S.name = ""; lsSet("mwc-name", ""); filterWarn(); renderGate(); return false; }
+    if (isBad(c.text)) { E.input.value = ""; updateSend(); filterWarn(); return false; }
     if (lockInfo()) { updateComposer(); return false; }
     var key = S.active, pd = peerOf(key);
     if (pd && !S.peers[pd]) { toast(dmName(pd) + " is offline"); return false; }

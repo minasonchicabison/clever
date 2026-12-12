@@ -83,27 +83,31 @@ create trigger mwc_chat_locked_insert_guard
 before insert on public.mwc_chat_messages
 for each row execute function public.mwc_reject_message_when_chat_locked();
 
--- The current app uses private Realtime channels. Public messages and DMs are
--- both broadcasts; deny both while locked, while still allowing presence,
--- moderation, call signaling, and the dedicated state-refresh event.
-alter table realtime.messages enable row level security;
-grant select, insert on table realtime.messages to anon, authenticated;
-
+-- Supabase already has RLS enabled on realtime.messages. Do not ALTER TABLE
+-- or GRANT on that managed table; only add the authorization policies here.
 drop policy if exists "mwc_chat_realtime_read" on realtime.messages;
 create policy "mwc_chat_realtime_read"
 on realtime.messages for select to anon, authenticated
-using (topic = 'minason-chat');
+using (
+  (select realtime.topic()) = 'minason-chat'
+  and realtime.messages.extension in ('broadcast', 'presence')
+);
 
 drop policy if exists "mwc_chat_realtime_send" on realtime.messages;
 create policy "mwc_chat_realtime_send"
 on realtime.messages for insert to anon, authenticated
 with check (
-  topic = 'minason-chat'
+  (select realtime.topic()) = 'minason-chat'
   and (
-    extension <> 'broadcast'
-    or event not in ('msg', 'dm')
-    or event = 'chat-control'
-    or not coalesce((select c.is_locked from public.mwc_chat_control c where c.id = 1), false)
+    realtime.messages.extension = 'presence'
+    or (
+      realtime.messages.extension = 'broadcast'
+      and (
+        realtime.messages.event not in ('msg', 'dm')
+        or realtime.messages.event = 'chat-control'
+        or not coalesce((select c.is_locked from public.mwc_chat_control c where c.id = 1), false)
+      )
+    )
   )
 );
 

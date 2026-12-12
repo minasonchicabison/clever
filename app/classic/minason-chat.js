@@ -2404,7 +2404,8 @@
       return true;
     }).catch(function (err) {
       console.warn("Minason Chat presence update failed:", err && err.message ? err.message : err);
-      throw err;
+      if (S.ch === channel && S.ready) scheduleRealtimeReconnect(err);
+      return false;
     });
   }
   function onPresence() {

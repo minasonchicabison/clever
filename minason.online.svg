@@ -337,7 +337,7 @@ body.mw-starting > :first-child {
           }
           #mw-games-toggle.mw-games-floating {
             position: fixed !important; top: max(12px, env(safe-area-inset-top)) !important;
-            right: max(12px, env(safe-area-inset-right)) !important; z-index: 2147482901 !important;
+            right: max(12px, env(safe-area-inset-right)) !important; z-index: 2147483647 !important;
           }
           #mw-games-toggle .mw-games-icon { font-size: 14px; }
           @media (max-width: 420px) {
@@ -419,7 +419,7 @@ body.mw-starting > :first-child {
         <script src="./app/classic/minason-chat.js?v=3.3.9"></script>
         <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
         <script src="./app/classic/minason-fx-layout-fix.js?v=2"></script>
-        <script src="./app/classic/minason-games.js?v=8"></script>
+        <script src="./app/classic/minason-games.js?v=9"></script>
       </body>
     </html>
   </foreignObject>

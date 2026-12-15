@@ -136,14 +136,14 @@
         '<button class="mw-games-more" type="button" data-action="more">Load more games</button>' +
         '<div class="mw-games-note">Games are provided by GameArter and run on its servers. The game provider may display its own ads.</div>' +
       '</section>' +
-      '<section class="mw-games-player" hidden>' +
+      '<section class="mw-games-player" hidden="hidden">' +
         '<div class="mw-games-player-head">' +
           '<button class="mw-games-back" type="button" data-action="back">← All games</button>' +
           '<div class="mw-games-current-title"></div>' +
           '<button class="mw-games-close mw-games-player-close" type="button" data-action="close" aria-label="Close games">×</button>' +
         '</div>' +
         '<div class="mw-games-frame-wrap">' +
-          '<iframe class="mw-games-frame" title="Game player" allow="autoplay; fullscreen; gamepad" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+          '<iframe class="mw-games-frame" title="Game player" allow="autoplay; fullscreen; gamepad" allowfullscreen="allowfullscreen" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
         '</div>' +
       '</section>' +
     '</div>';

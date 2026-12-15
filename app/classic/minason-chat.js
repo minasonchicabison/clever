@@ -2073,7 +2073,7 @@
         if (!activeCtx || activeCtx.state !== "running") return;
         var source = activeCtx.createBufferSource(), gain = activeCtx.createGain();
         source.buffer = values[1];
-        gain.gain.value = 0.12;
+        gain.gain.value = 1;
         source.connect(gain);
         gain.connect(activeCtx.destination);
         source.start();

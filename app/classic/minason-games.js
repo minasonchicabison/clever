@@ -1219,7 +1219,7 @@
 
           if (source.origin !== "https://raw.githubusercontent.com" ||
               !source.href.startsWith("https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/") ||
-              !/\\.(html?|htm)$/i.test(source.pathname)) return;
+              !/\.(html?|htm)$/i.test(source.pathname)) return;
 
           const key = normalize(game.slug);
           if (!key || known.has(key)) return;
@@ -1500,9 +1500,9 @@
       const baseTag = '<base href="' + escapeHtmlAttribute(new URL(".", contentUrl.href).href) + '">';
       if (!/<base\b[^>]*\bhref\s*=/i.test(html)) {
         if (/<head\b[^>]*>/i.test(html)) {
-          html = html.replace(/<head\\b[^>]*>/i, match => match + baseTag);
+          html = html.replace(/<head\b[^>]*>/i, match => match + baseTag);
         } else if (/<html\b[^>]*>/i.test(html)) {
-          html = html.replace(/<html\\b[^>]*>/i, match => match + '<head>' + baseTag + '</head>');
+          html = html.replace(/<html\b[^>]*>/i, match => match + '<head>' + baseTag + '</head>');
         } else {
           html = '<!doctype html><html><head>' + baseTag + '</head><body>' + html + '</body></html>';
         }

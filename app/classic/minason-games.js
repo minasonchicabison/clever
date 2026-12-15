@@ -9,7 +9,7 @@
   if (window.__mwGamesInstalled) return;
 
   const API = "https://www.gamearter.com/api/v1/catalog";
-  const PAGE_SIZE = 60;
+  const PAGE_SIZE = 50;
   const CATEGORIES = [
     { key: "casual", label: "Casual" },
     { key: "puzzle", label: "Puzzle" },
@@ -43,7 +43,7 @@
   const BLOCKED_TEXT = /\b(shoot|shooter|shooting|gun|guns|weapon|weapons|war|battle|combat|fight|fighter|fighting|horror|terror|murder|casino|gambling|betting|poker|roulette|blackjack|slots|drug|drugs)\b/i;
 
   function getCategories(game) {
-    const source = Array.isArray(game.categories) ? game.categories : [];
+    const source = Array.isArray(game.genres) ? game.genres : (Array.isArray(game.categories) ? game.categories : []);
     const result = [];
     source.forEach(function (raw) {
       const key = normalize(raw);
@@ -281,13 +281,27 @@
         method: "GET",
         mode: "cors",
         credentials: "omit",
+        cache: "no-store",
         headers: { Accept: "application/json" }
       });
-      if (!response.ok) throw new Error("Catalog request failed (" + response.status + ").");
-      const payload = await response.json();
-      if (!payload || !Array.isArray(payload.games)) throw new Error("The game catalog returned an unexpected response.");
+      if (!response.ok) {
+        const details = await response.text().catch(function () { return ""; });
+        throw new Error("Catalog request failed (HTTP " + response.status + ")" +
+          (details ? ": " + details.slice(0, 100).replace(/\\s+/g, " ") : "."));
+      }
 
-      const incoming = payload.games;
+      const responseText = await response.text();
+      let payload;
+      try {
+        payload = JSON.parse(responseText);
+      } catch (parseError) {
+        throw new Error("The catalog returned an invalid JSON response.");
+      }
+
+      const incoming = payload && Array.isArray(payload.games)
+        ? payload.games
+        : (payload && Array.isArray(payload.data) ? payload.data : null);
+      if (!incoming) throw new Error("The catalog response did not contain a games array.");
       const known = new Set(state.games.map(function (game) { return game.slug; }));
       incoming.forEach(function (game) {
         if (isSuitableGame(game) && !known.has(game.slug)) {
@@ -310,7 +324,7 @@
       if (!incoming.length) state.hasMore = false;
       state.loaded = true;
     } catch (error) {
-      state.error = "Games could not be loaded right now. Check your connection and try again.";
+      state.error = "Games could not be loaded: " + String(error && error.message ? error.message : error).slice(0, 150);
     } finally {
       state.loading = false;
       render();
@@ -321,7 +335,16 @@
     if (!game || !/^[a-z0-9-]+$/i.test(String(game.slug || ""))) return;
     currentTitle.textContent = String(game.name || "Game");
     frame.title = String(game.name || "Game");
-    frame.src = "https://www.gamearter.com/game/" + encodeURIComponent(game.slug) + "/";
+    let gameUrl = "https://www.gamearter.com/game/" + encodeURIComponent(game.slug) + "/";
+    if (typeof game.url === "string") {
+      try {
+        const parsedUrl = new URL(game.url);
+        if (parsedUrl.protocol === "https:" && /(^|\\.)gamearter\\.com$/i.test(parsedUrl.hostname)) {
+          gameUrl = parsedUrl.href;
+        }
+      } catch (error) {}
+    }
+    frame.src = gameUrl;
     browserView.hidden = true;
     playerView.hidden = false;
   }

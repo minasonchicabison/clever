@@ -287,7 +287,7 @@
       if (!response.ok) {
         const details = await response.text().catch(function () { return ""; });
         throw new Error("Catalog request failed (HTTP " + response.status + ")" +
-          (details ? ": " + details.slice(0, 100).replace(/\\s+/g, " ") : "."));
+          (details ? ": " + details.slice(0, 100).replace(/\s+/g, " ") : "."));
       }
 
       const responseText = await response.text();
@@ -339,7 +339,7 @@
     if (typeof game.url === "string") {
       try {
         const parsedUrl = new URL(game.url);
-        if (parsedUrl.protocol === "https:" && /(^|\\.)gamearter\\.com$/i.test(parsedUrl.hostname)) {
+        if (parsedUrl.protocol === "https:" && /(^|\.)gamearter\.com$/i.test(parsedUrl.hostname)) {
           gameUrl = parsedUrl.href;
         }
       } catch (error) {}

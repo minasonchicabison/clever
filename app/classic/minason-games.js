@@ -357,7 +357,8 @@
   });
 
   function mountButton() {
-    const shell = document.querySelector(".browser-omnibox-shell");
+    const pageBody = document.body || document.documentElement;
+    const shell = pageBody && pageBody.querySelector(".browser-omnibox-shell");
     const urlWrap = shell && shell.querySelector(".url-wrap");
     if (!shell || !urlWrap) return false;
 
@@ -382,6 +383,7 @@
   const mountObserver = new MutationObserver(function () {
     mountButton();
   });
-  mountObserver.observe(document.documentElement, { childList: true, subtree: true });
+  const observerTarget = document.body || document.documentElement;
+  if (observerTarget) mountObserver.observe(observerTarget, { childList: true, subtree: true });
   mountButton();
 })();

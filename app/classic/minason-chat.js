@@ -2039,14 +2039,18 @@
   function warmScareAudio(){
     try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!S.scareAudioCtx||S.scareAudioCtx.state==="closed")S.scareAudioCtx=new Ctx();if(S.scareAudioCtx.state==="suspended")S.scareAudioCtx.resume().catch(function(){});}catch(e){}
   }
+  var scareSoundBufferPromise=null;
   function playScareSound(){
     try{
       var ctx=S.scareAudioCtx;if(!ctx||ctx.state!=="running")return;
-      var now=ctx.currentTime,gain=ctx.createGain();
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(1,now+.1);gain.gain.exponentialRampToValueAtTime(.0001,now+1.25);gain.connect(ctx.destination);
-      [[118,48,"sawtooth",.45],[59,34,"triangle",.55],[235,92,"sine",.2]].forEach(function(v){
-        var osc=ctx.createOscillator(),og=ctx.createGain();osc.type=v[2];osc.frequency.setValueAtTime(v[0],now);osc.frequency.exponentialRampToValueAtTime(v[1],now+1.05);og.gain.value=v[3];osc.connect(og);og.connect(gain);osc.start(now);osc.stop(now+1.3);
-      });
+      if(!scareSoundBufferPromise){
+        scareSoundBufferPromise=fetch("./app/classic/minason-scare.mp3").then(function(r){if(!r.ok)throw new Error("Scare audio unavailable");return r.arrayBuffer()}).then(function(data){return ctx.decodeAudioData(data)});
+      }
+      scareSoundBufferPromise.then(function(buffer){
+        var activeCtx=S.scareAudioCtx;if(!activeCtx||activeCtx.state!=="running")return;
+        var source=activeCtx.createBufferSource(),gain=activeCtx.createGain();
+        source.buffer=buffer;gain.gain.value=.12;source.connect(gain);gain.connect(activeCtx.destination);source.start();
+      }).catch(function(){});
     }catch(e){}
   }
   function showScareEffect(senderName){

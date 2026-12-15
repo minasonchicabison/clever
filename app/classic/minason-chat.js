@@ -13,6 +13,17 @@
   if (window.__minasonChatLoaded) return;
   window.__minasonChatLoaded = true;
 
+  var CHAT_ASSET_BASE = (function () {
+    try {
+      var script = document.currentScript;
+      if (script && script.src) return new URL(".", script.src).href;
+    } catch (e) {}
+    try { return new URL("./app/classic/", document.baseURI).href; } catch (e) { return "./app/classic/"; }
+  })();
+  function chatAsset(name) {
+    try { return new URL(name, CHAT_ASSET_BASE).href; } catch (e) { return CHAT_ASSET_BASE + name; }
+  }
+
   var CONFIG = Object.assign({
     supabaseUrl: "https://jfyiacqukplisjqoduwz.supabase.co",
     supabaseAnonKey: "sb_publishable_WdMhXxnm_hbValzrizv0gg_-bPU9C6I",
@@ -1331,11 +1342,33 @@
     window.addEventListener("resize", positionPanel);
   }
 
-  /* ---------- floating chat launcher ---------- */
+  /* ---------- toolbar attach ---------- */
+  var floatSince = 0;
   function ensureButton() {
     if (!E.btn) return;
-    E.btn.classList.add("float");
-    if (E.btn.parentElement !== document.body) document.body.appendChild(E.btn);
+    var bar = document.querySelector(".top-bar");
+    var input = null;
+    if (bar) {
+      var ins = bar.querySelectorAll("input");
+      for (var i = 0; i < ins.length; i++) {
+        if (ins[i].offsetParent !== null) { input = ins[i]; break; }
+      }
+    }
+    if (input) {
+      var host = input, par = input.parentElement;
+      if (par && par !== bar && par.children.length <= 3 && par.querySelectorAll("input").length === 1 && par.parentElement) host = par;
+      if (E.btn.previousElementSibling !== host || E.btn.parentElement !== host.parentElement) {
+        host.parentElement.insertBefore(E.btn, host.nextSibling);
+      }
+      E.btn.classList.remove("float");
+      floatSince = 0;
+    } else if (!E.btn.isConnected || E.btn.parentElement !== document.body) {
+      if (!floatSince) floatSince = Date.now();
+      if (Date.now() - floatSince > 8000 && !document.getElementById("mw-boot-screen")) {
+        E.btn.classList.add("float");
+        document.body.appendChild(E.btn);
+      }
+    }
   }
 
   /* ---------- panel ---------- */
@@ -2015,22 +2048,37 @@
     });renderSiteBlock();renderSide();renderList();updateComposer();
   }
   /* ---------- spooky surprise effects ---------- */
-  function warmScareAudio(){
-    try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!S.scareAudioCtx||S.scareAudioCtx.state==="closed")S.scareAudioCtx=new Ctx();if(S.scareAudioCtx.state==="suspended")S.scareAudioCtx.resume().catch(function(){});}catch(e){}
+  function warmScareAudio() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!S.scareAudioCtx || S.scareAudioCtx.state === "closed") S.scareAudioCtx = new Ctx();
+      if (S.scareAudioCtx.state !== "running" && S.scareAudioCtx.resume) S.scareAudioCtx.resume().catch(function () {});
+    } catch (e) {}
   }
-  var scareSoundBufferPromise=null;
-  function playScareSound(){
-    try{
-      var ctx=S.scareAudioCtx;if(!ctx||ctx.state!=="running")return;
-      if(!scareSoundBufferPromise){
-        scareSoundBufferPromise=fetch("./app/classic/minason-scare.mp3").then(function(r){if(!r.ok)throw new Error("Scare audio unavailable");return r.arrayBuffer()}).then(function(data){return ctx.decodeAudioData(data)});
+  var scareSoundBufferPromise = null;
+  function playScareSound() {
+    try {
+      var ctx = S.scareAudioCtx;
+      if (!ctx) return;
+      var ready = ctx.state === "running" ? Promise.resolve() : Promise.resolve(ctx.resume()).catch(function () {});
+      if (!scareSoundBufferPromise) {
+        scareSoundBufferPromise = fetch(chatAsset("minason-scare.mp3"), { cache: "force-cache" })
+          .then(function (r) { if (!r.ok) throw new Error("Scare audio unavailable (" + r.status + ")"); return r.arrayBuffer(); })
+          .then(function (data) { return ctx.decodeAudioData(data); })
+          .catch(function (e) { scareSoundBufferPromise = null; throw e; });
       }
-      scareSoundBufferPromise.then(function(buffer){
-        var activeCtx=S.scareAudioCtx;if(!activeCtx||activeCtx.state!=="running")return;
-        var source=activeCtx.createBufferSource(),gain=activeCtx.createGain();
-        source.buffer=buffer;gain.gain.value=1;source.connect(gain);gain.connect(activeCtx.destination);source.start();
-      }).catch(function(){});
-    }catch(e){}
+      Promise.all([ready, scareSoundBufferPromise]).then(function (values) {
+        var activeCtx = S.scareAudioCtx;
+        if (!activeCtx || activeCtx.state !== "running") return;
+        var source = activeCtx.createBufferSource(), gain = activeCtx.createGain();
+        source.buffer = values[1];
+        gain.gain.value = 0.12;
+        source.connect(gain);
+        gain.connect(activeCtx.destination);
+        source.start();
+      }).catch(function (e) { console.warn("Minason Chat scare audio failed:", e && e.message ? e.message : e); });
+    } catch (e) {}
   }
   function showScareEffect(senderName){
     if(document.visibilityState==="hidden"||!document.body)return;
@@ -2038,7 +2086,7 @@
     var prior=document.querySelector(".mwc-scare-overlay");if(prior&&prior.parentNode)prior.parentNode.removeChild(prior);
     var overlay=$("div","mwc mwc-scare-overlay");overlay.setAttribute("role","alert");overlay.setAttribute("aria-live","assertive");
     var card=$("div","mwc-scare-card"),face=$("img","mwc-scare-image");
-    face.src="./app/classic/minason-scare.webp";face.alt="";face.decoding="async";face.draggable=false;
+    face.src=chatAsset("minason-scare.webp");face.alt="";face.decoding="async";face.draggable=false;
     card.appendChild(face);card.appendChild($("div","mwc-scare-title","YOU'VE BEEN SPOOKED"));
     card.appendChild($("div","mwc-scare-by","A spooky surprise from "+clean(senderName,24)));
     var close=$("button","mwc-scare-close","Dismiss");close.type="button";card.appendChild(close);overlay.appendChild(card);document.body.appendChild(overlay);
@@ -2050,16 +2098,22 @@
     if(!S.admin||!S.ch||!S.ready){toast("Scare effects are unavailable until chat is connected");return Promise.resolve(false)}
     if(all&&!S.owner){toast("Only the OWNER can send a scare to everyone");return Promise.resolve(false)}
     if(!all&&!can("timeout")){toast("Your staff role cannot trigger scare effects");return Promise.resolve(false)}
-    var payload={proof:S.token,to:all?"":String(targetDid||""),all:!!all,by:S.name||"Staff",ts:Date.now(),id:uid()};
+    var payload={proof:S.proof,to:all?"":String(targetDid||""),all:!!all,by:S.name||"Staff",ts:Date.now(),id:uid()};
     return Promise.resolve(S.ch.send({type:"broadcast",event:"scare",payload:payload})).then(function(result){
       var status=typeof result==="string"?result:(result&&result.status);if(status&&status!=="ok")throw new Error("Scare broadcast returned "+status);
       toast(all?"Sent a spooky surprise to connected members":"Sent a spooky surprise");return true;
     }).catch(function(e){console.warn("Minason Chat scare broadcast failed:",e);toast("Couldn't send scare effect");return false});
   }
-  function onScare(p){
+  function onScare(p, retry){
     if(!p||typeof p!=="object")return;
-    var ts=Number(p.ts),now=Date.now(),sender=staffOf(String(p.proof||""));
-    if(!sender||!Number.isFinite(ts)||now-ts>15000||ts-now>5000)return;
+    var ts=Number(p.ts),now=Date.now();
+    if(!Number.isFinite(ts)||now-ts>15000||ts-now>5000)return;
+    if(!STAFF.loaded&&!retry){
+      loadStaffDir().then(function(){if(STAFF.loaded)onScare(p,true);});
+      return;
+    }
+    var sender=staffOf(String(p.proof||""));
+    if(!sender)return;
     if(p.all===true){if(sender.role!=="owner")return}
     else{if(!sender.perms||sender.perms.timeout!==true||String(p.to||"")!==S.did)return}
     showScareEffect(clean(p.by,24)||"Staff");
@@ -2912,8 +2966,8 @@
   /* ---------- init ---------- */
   function init() {
     if (!document.body) { setTimeout(init, 100); return; }
-    document.addEventListener("pointerdown", warmScareAudio, { once: true, passive: true });
-    document.addEventListener("keydown", warmScareAudio, { once: true });
+    document.addEventListener("pointerdown", warmScareAudio, { passive: true });
+    document.addEventListener("keydown", warmScareAudio);
     build(); renderSiteBlock();
     ensureButton();
     setInterval(ensureButton, 1200);

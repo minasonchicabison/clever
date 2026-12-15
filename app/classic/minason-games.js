@@ -1493,15 +1493,15 @@
       if (finalUrl.origin !== contentUrl.origin) throw new Error("Unexpected game redirect");
 
       let html = await response.text();
-      if (!/<(?:!doctype\\s+html|html\\b)/i.test(html.slice(0, 5000))) {
+      if (!/<(?:!doctype\s+html|html\b)/i.test(html.slice(0, 5000))) {
         throw new Error("The source did not return an HTML game page");
       }
 
       const baseTag = '<base href="' + escapeHtmlAttribute(new URL(".", contentUrl.href).href) + '">';
-      if (!/<base\\b[^>]*\\bhref\\s*=/i.test(html)) {
-        if (/<head\\b[^>]*>/i.test(html)) {
+      if (!/<base\b[^>]*\bhref\s*=/i.test(html)) {
+        if (/<head\b[^>]*>/i.test(html)) {
           html = html.replace(/<head\\b[^>]*>/i, match => match + baseTag);
-        } else if (/<html\\b[^>]*>/i.test(html)) {
+        } else if (/<html\b[^>]*>/i.test(html)) {
           html = html.replace(/<html\\b[^>]*>/i, match => match + '<head>' + baseTag + '</head>');
         } else {
           html = '<!doctype html><html><head>' + baseTag + '</head><body>' + html + '</body></html>';

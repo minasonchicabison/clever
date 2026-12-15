@@ -1331,26 +1331,11 @@
     window.addEventListener("resize", positionPanel);
   }
 
-  /* ---------- toolbar attach ---------- */
+  /* ---------- floating chat launcher ---------- */
   function ensureButton() {
     if (!E.btn) return;
-    var bar = document.querySelector(".top-bar");
-    var input = null;
-    if (bar) {
-      var ins = bar.querySelectorAll("input");
-      for (var i = 0; i < ins.length; i++) { if (ins[i].offsetParent !== null) { input = ins[i]; break; } }
-    }
-    if (input) {
-      var host = input, par = input.parentElement;
-      if (par && par !== bar && par.children.length <= 3 && par.querySelectorAll("input").length === 1 && par.parentElement) host = par;
-      if (E.btn.previousElementSibling !== host || E.btn.parentElement !== host.parentElement) {
-        host.parentElement.insertBefore(E.btn, host.nextSibling);
-      }
-      E.btn.classList.remove("float");
-    } else {
-      E.btn.classList.add("float");
-      if (E.btn.parentElement !== document.body) document.body.appendChild(E.btn);
-    }
+    E.btn.classList.add("float");
+    if (E.btn.parentElement !== document.body) document.body.appendChild(E.btn);
   }
 
   /* ---------- panel ---------- */

@@ -10,6 +10,12 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
+      v: "2.9.2", date: "Dec 2026", title: "Chat launcher fix",
+      items: [
+        ["FIX", "Keep the chat button visible on CDN-hosted pages"]
+      ]
+    },
+    {
       v: "2.9.1", date: "Dec 2026", title: "Chat button fix",
       items: [
         ["FIX", "Chat button appears when embedded or loaded from a CDN"]

@@ -409,10 +409,8 @@
     ".mwc-mod{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
     ".mwc-role-tag{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
     ".mwc-scare-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,rgba(74,12,27,.96),rgba(5,4,9,.985) 68%);color:#fff;font-family:system-ui,sans-serif;opacity:0;animation:mwcScareIn .32s ease-out forwards}",
-    ".mwc-scare-card{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(430px,100%);text-align:center}",
-    ".mwc-scare-face{position:relative;width:min(52vw,230px);height:min(58vw,255px);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 30%,#30202a 0%,#100c14 58%,#050407 100%);box-shadow:0 0 55px rgba(167,18,54,.32),inset 0 0 34px rgba(0,0,0,.9);border:1px solid rgba(255,90,120,.12)}",
-    ".mwc-scare-eye{position:absolute;top:34%;width:19%;height:10%;border-radius:50%;background:#ff263f;box-shadow:0 0 16px 5px rgba(255,25,60,.55)}.mwc-scare-eye.left{left:20%;transform:rotate(13deg)}.mwc-scare-eye.right{right:20%;transform:rotate(-13deg)}",
-    ".mwc-scare-mouth{position:absolute;left:35%;top:57%;width:30%;height:23%;border-radius:45% 45% 50% 50%;background:linear-gradient(#050307,#1a080f);border:2px solid rgba(255,56,83,.32);box-shadow:0 0 17px rgba(255,25,60,.22)}",
+    ".mwc-scare-card{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(520px,100%);text-align:center}",
+    ".mwc-scare-image{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain;border-radius:10px;box-shadow:0 10px 60px rgba(0,0,0,.7),0 0 44px rgba(167,18,54,.24)}",
     ".mwc-scare-title{font-size:clamp(23px,5vw,34px);font-weight:900;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 20px rgba(255,35,65,.5)}",
     ".mwc-scare-by{font-size:12px;color:#c3aeb5}",
     ".mwc-scare-close{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 24px;background:rgba(255,255,255,.09);color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}",
@@ -2056,8 +2054,8 @@
     var now=Date.now();if(now-S.scareLast<10000)return;S.scareLast=now;
     var prior=document.querySelector(".mwc-scare-overlay");if(prior&&prior.parentNode)prior.parentNode.removeChild(prior);
     var overlay=$("div","mwc mwc-scare-overlay");overlay.setAttribute("role","alert");overlay.setAttribute("aria-live","assertive");
-    var card=$("div","mwc-scare-card"),face=$("div","mwc-scare-face");
-    face.appendChild($("div","mwc-scare-eye left"));face.appendChild($("div","mwc-scare-eye right"));face.appendChild($("div","mwc-scare-mouth"));
+    var card=$("div","mwc-scare-card"),face=$("img","mwc-scare-image");
+    face.src="./app/classic/minason-scare.webp";face.alt="";face.decoding="async";face.draggable=false;
     card.appendChild(face);card.appendChild($("div","mwc-scare-title","YOU'VE BEEN SPOOKED"));
     card.appendChild($("div","mwc-scare-by","A spooky surprise from "+clean(senderName,24)));
     var close=$("button","mwc-scare-close","Dismiss");close.type="button";card.appendChild(close);overlay.appendChild(card);document.body.appendChild(overlay);

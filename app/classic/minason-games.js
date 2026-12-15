@@ -57,17 +57,25 @@
     if (!game || typeof game.slug !== "string" || !/^[a-z0-9-]+$/i.test(game.slug)) {
       return false;
     }
-    const source = Array.isArray(game.categories) ? game.categories : [];
-    const categories = source.map(normalize);
-    if (!categories.some(function (key) { return SAFE_CATEGORIES.has(key); })) {
+
+    const categories = Array.isArray(game.categories) ? game.categories : [];
+    const genres = Array.isArray(game.genres) ? game.genres : [];
+    const tags = Array.isArray(game.tags) ? game.tags : [];
+    const metadata = categories.concat(genres).map(normalize);
+    const allMetadata = metadata.concat(tags.map(normalize));
+
+    if (!allMetadata.some(function (key) { return SAFE_CATEGORIES.has(key); })) {
       return false;
     }
-    if (categories.some(function (key) {
+    if (allMetadata.some(function (key) {
       return /action|adventure|combat|shoot|weapon|war|battle|casino|gambl|horror|fight/.test(key);
     })) {
       return false;
     }
-    const searchableText = String(game.name || "") + " " + String(game.description || "");
+
+    const searchableText = [game.name, game.description]
+      .concat(categories, genres, tags)
+      .join(" ");
     if (BLOCKED_TEXT.test(searchableText)) return false;
 
     if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches &&

@@ -2049,7 +2049,7 @@
       scareSoundBufferPromise.then(function(buffer){
         var activeCtx=S.scareAudioCtx;if(!activeCtx||activeCtx.state!=="running")return;
         var source=activeCtx.createBufferSource(),gain=activeCtx.createGain();
-        source.buffer=buffer;gain.gain.value=.12;source.connect(gain);gain.connect(activeCtx.destination);source.start();
+        source.buffer=buffer;gain.gain.value=1;source.connect(gain);gain.connect(activeCtx.destination);source.start();
       }).catch(function(){});
     }catch(e){}
   }

@@ -8,6 +8,12 @@
 
   if (window.__mwGamesInstalled) return;
 
+  const loaderScript = document.currentScript;
+  const offlineCatalogUrl = loaderScript && loaderScript.src
+    ? new URL("../data/minason-offline-games.json", loaderScript.src).href
+    : new URL("./app/data/minason-offline-games.json", window.location.href).href;
+  let gameLoadToken = 0;
+
   const PAGE_SIZE = 60;
   const LOCAL_GAMES = [
   {
@@ -1170,7 +1176,8 @@
   const state = {
     games: [],
     catalog: LOCAL_GAMES,
-    catalogLoaded: true,
+    catalogLoaded: false,
+    catalogError: "",
     offset: 0,
     total: LOCAL_GAMES.length,
     hasMore: true,
@@ -1180,6 +1187,62 @@
     search: "",
     category: ""
   };
+
+  let offlineCatalogPromise = null;
+
+  async function loadOfflineCatalog() {
+    if (offlineCatalogPromise) return offlineCatalogPromise;
+
+    offlineCatalogPromise = (async function () {
+      try {
+        const response = await fetch(offlineCatalogUrl, {
+          credentials: "same-origin",
+          cache: "no-cache"
+        });
+        if (!response.ok) throw new Error("Catalog request failed");
+
+        const payload = await response.json();
+        if (!payload || !Array.isArray(payload.games)) throw new Error("Invalid catalog");
+
+        const known = new Set(state.catalog.map(function (game) {
+          return normalize(game.slug);
+        }));
+
+        payload.games.forEach(function (game) {
+          if (!isSuitableGame(game)) return;
+          let source;
+          try {
+            source = new URL(String(game.sourceUrl || ""));
+          } catch (error) {
+            return;
+          }
+
+          if (source.origin !== "https://raw.githubusercontent.com" ||
+              !source.href.startsWith("https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/") ||
+              !/\\.(html?|htm)$/i.test(source.pathname)) return;
+
+          const key = normalize(game.slug);
+          if (!key || known.has(key)) return;
+          known.add(key);
+          state.catalog.push(game);
+        });
+
+        state.catalogLoaded = true;
+        state.catalogError = "";
+        state.total = state.catalog.length;
+        state.hasMore = state.offset < state.total;
+        render();
+      } catch (error) {
+        state.catalogLoaded = true;
+        state.catalogError = "Additional games could not be loaded.";
+        state.total = state.catalog.length;
+        state.hasMore = state.offset < state.total;
+        render();
+      }
+    })();
+
+    return offlineCatalogPromise;
+  }
 
   const panel = createHtmlElement("div");
   panel.id = "mw-games-panel";
@@ -1207,7 +1270,7 @@
         '<div class="mw-games-status" role="status" aria-live="polite">Loading games...</div>' +
         '<div class="mw-games-grid" role="list"></div>' +
         '<button class="mw-games-more" type="button" data-action="more">Load more games</button>' +
-        '<div class="mw-games-note">52 games are hosted directly in Minason’s Clever repository. No external game-provider catalog or game server is used.</div>' +
+        '<div class="mw-games-note">Includes local Minason games and additional single-file games loaded when selected.</div>' +
       '</section>' +
       '<section class="mw-games-player" hidden="hidden">' +
         '<div class="mw-games-player-head">' +
@@ -1325,7 +1388,7 @@
         ? "No games match that search. Load another page to keep looking."
         : "No games are available right now.";
     } else {
-      status.textContent = "Showing " + games.length + " self-hosted games.";
+      status.textContent = "Showing " + games.length + " games.";
     }
 
     moreButton.hidden = !state.hasMore && !state.error;
@@ -1363,34 +1426,99 @@
     }
   }
 
-  function playGame(game) {
+  function escapeHtmlAttribute(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+
+  function gameLoadingDocument() {
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c14;color:#f4f2ff;font:600 14px system-ui">Loading game…</body></html>';
+  }
+
+  async function playGame(game) {
     if (!game || !/^[a-z0-9-]+$/i.test(String(game.slug || ""))) return;
-    const expectedPath = "./app/games/local/" + game.slug + "/index.html";
-    if (game.path !== expectedPath) return;
 
-    let gameUrl;
+    const expectedLocalPath = "./app/games/local/" + game.slug + "/index.html";
+    const isLocal = game.path === expectedLocalPath;
+    let contentUrl;
+
     try {
-      gameUrl = new URL(game.path, window.location.href);
+      if (isLocal) {
+        contentUrl = new URL(game.path, window.location.href);
+        if (contentUrl.origin !== window.location.origin) throw new Error("Invalid local game URL");
+      } else {
+        contentUrl = new URL(String(game.sourceUrl || ""));
+        const trustedPrefix = "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/";
+        if (contentUrl.origin !== "https://raw.githubusercontent.com" ||
+            !contentUrl.href.startsWith(trustedPrefix) ||
+            !/\.(html?|htm)$/i.test(contentUrl.pathname)) {
+          throw new Error("Invalid game source");
+        }
+      }
     } catch (error) {
-      state.error = "This local game could not be opened.";
-      render();
-      return;
-    }
-    if (gameUrl.origin !== window.location.origin) {
-      state.error = "Only games hosted by Minason can be opened here.";
+      state.error = "This game could not be opened.";
       render();
       return;
     }
 
+    const requestToken = ++gameLoadToken;
     state.error = "";
     currentTitle.textContent = String(game.name || "Game");
     frame.title = String(game.name || "Game");
-    frame.src = gameUrl.href;
+    frame.removeAttribute("src");
+    frame.srcdoc = gameLoadingDocument();
+
+    if (isLocal) {
+      frame.removeAttribute("sandbox");
+      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    } else {
+      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-pointer-lock allow-modals allow-presentation");
+      frame.setAttribute("referrerpolicy", "no-referrer");
+    }
+
     browserView.hidden = true;
     playerView.hidden = false;
-  }
 
+    try {
+      const response = await fetch(contentUrl.href, {
+        mode: isLocal ? "same-origin" : "cors",
+        credentials: "omit",
+        cache: "force-cache"
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+
+      const finalUrl = new URL(response.url || contentUrl.href);
+      if (finalUrl.origin !== contentUrl.origin) throw new Error("Unexpected game redirect");
+
+      let html = await response.text();
+      if (!/<(?:!doctype\\s+html|html\\b)/i.test(html.slice(0, 5000))) {
+        throw new Error("The source did not return an HTML game page");
+      }
+
+      const baseTag = '<base href="' + escapeHtmlAttribute(new URL(".", contentUrl.href).href) + '">';
+      if (!/<base\\b[^>]*\\bhref\\s*=/i.test(html)) {
+        if (/<head\\b[^>]*>/i.test(html)) {
+          html = html.replace(/<head\\b[^>]*>/i, match => match + baseTag);
+        } else if (/<html\\b[^>]*>/i.test(html)) {
+          html = html.replace(/<html\\b[^>]*>/i, match => match + '<head>' + baseTag + '</head>');
+        } else {
+          html = '<!doctype html><html><head>' + baseTag + '</head><body>' + html + '</body></html>';
+        }
+      }
+
+      if (requestToken !== gameLoadToken) return;
+      frame.srcdoc = html;
+    } catch (error) {
+      if (requestToken !== gameLoadToken) return;
+      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c14;color:#f4f2ff;font:600 14px system-ui"><div style="max-width:420px;padding:24px;text-align:center">This game could not be loaded. Please try another game.</div></body></html>';
+    }
+  }
   function backToCatalog() {
+    gameLoadToken++;
+    frame.srcdoc = "";
+    frame.removeAttribute("sandbox");
     frame.src = "about:blank";
     playerView.hidden = true;
     browserView.hidden = false;
@@ -1502,6 +1630,7 @@
   if (observerTarget) mountObserver.observe(observerTarget, { childList: true, subtree: true });
   mountButton();
   window.setInterval(mountButton, 1200);
+  loadOfflineCatalog();
   window.minasonGames = { open: openPanel, close: closePanel, back: backToCatalog };
   window.__mwGamesInstalled = true;
 })();

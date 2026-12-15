@@ -10,6 +10,14 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
+      v: "2.9.5", date: "Dec 2026", title: "Games fixes",
+      items: [
+        ["FIX", "Games panel now renders correctly on Minason"],
+        ["FIX", "Games button opens the catalog reliably"],
+        ["BETTER", "Load the free hosted game catalog without an API key"]
+      ]
+    },
+    {
       v: "2.9.4", date: "Dec 2026", title: "Minason Games",
       items: [
         ["NEW", "Games button in the browser toolbar"],

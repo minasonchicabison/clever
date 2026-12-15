@@ -1332,7 +1332,6 @@
   }
 
   /* ---------- toolbar attach ---------- */
-  var floatSince = 0;
   function ensureButton() {
     if (!E.btn) return;
     var bar = document.querySelector(".top-bar");
@@ -1348,13 +1347,9 @@
         host.parentElement.insertBefore(E.btn, host.nextSibling);
       }
       E.btn.classList.remove("float");
-      floatSince = 0;
-    } else if (!E.btn.isConnected || E.btn.parentElement !== document.body) {
-      if (!floatSince) floatSince = Date.now();
-      if (Date.now() - floatSince > 8000 && !document.getElementById("mw-boot-screen")) {
-        E.btn.classList.add("float");
-        document.body.appendChild(E.btn);
-      }
+    } else {
+      E.btn.classList.add("float");
+      if (E.btn.parentElement !== document.body) document.body.appendChild(E.btn);
     }
   }
 

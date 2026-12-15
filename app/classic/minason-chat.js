@@ -302,7 +302,7 @@
     sb: null, ch: null, ready: false, online: 0, callCount: 0, reconnectTimer: 0, reconnectAttempts: 0, authSetupNeeded: false,
     inCall: false, joining: false, room: null, callStart: 0, timer: 0, callIsDm: false,
     ring: null, ringTimer: 0, dismissed: {}, lastSend: 0, sheetOpen: false, needAudio: false,
-    sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false, userRoles: {}, userRolesLoaded: false, typingPeers: {}, typingTimers: {}, typingTimer: 0, typingSent: false, typingTarget: "", typingLast: 0,
+    sanc: {}, seenMod: {}, seenMsg: {}, reply: null, sideOpen: false, pickOpen: false, userRoles: {}, userRolesLoaded: false, typingPeers: {}, typingTimers: {}, typingTimer: 0, typingSent: false, typingTarget: "", typingLast: 0, scareAudioCtx: null, scareLast: 0,
     pk: { prov: "", kind: "stickers", q: "", gen: 0, timer: 0, fav: false }, syncTimer: 0
   };
   (function restoreStaff() {
@@ -408,6 +408,19 @@
     ".mwc-adm{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px 1px 4px;border-radius:8px;background:linear-gradient(180deg,#ffe27a,#f5b301);color:#3b2a00;font:800 9px/12px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(245,179,1,.45);flex:none}",
     ".mwc-mod{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
     ".mwc-role-tag{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
+    ".mwc-scare-opt{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:11px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045);color:#fff;font-size:12px;line-height:1.4}",
+    ".mwc-scare-opt input{flex:none;margin:2px 0 0;accent-color:#ff453a}",
+    ".mwc-scare-opt small{display:block;margin-top:3px;color:#aab4c8;font-size:10px}",
+    ".mwc-scare-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,rgba(74,12,27,.96),rgba(5,4,9,.985) 68%);color:#fff;font-family:system-ui,sans-serif;opacity:0;animation:mwcScareIn .32s ease-out forwards}",
+    ".mwc-scare-card{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(430px,100%);text-align:center}",
+    ".mwc-scare-face{position:relative;width:min(52vw,230px);height:min(58vw,255px);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 30%,#30202a 0%,#100c14 58%,#050407 100%);box-shadow:0 0 55px rgba(167,18,54,.32),inset 0 0 34px rgba(0,0,0,.9);border:1px solid rgba(255,90,120,.12)}",
+    ".mwc-scare-eye{position:absolute;top:34%;width:19%;height:10%;border-radius:50%;background:#ff263f;box-shadow:0 0 16px 5px rgba(255,25,60,.55)}.mwc-scare-eye.left{left:20%;transform:rotate(13deg)}.mwc-scare-eye.right{right:20%;transform:rotate(-13deg)}",
+    ".mwc-scare-mouth{position:absolute;left:35%;top:57%;width:30%;height:23%;border-radius:45% 45% 50% 50%;background:linear-gradient(#050307,#1a080f);border:2px solid rgba(255,56,83,.32);box-shadow:0 0 17px rgba(255,25,60,.22)}",
+    ".mwc-scare-title{font-size:clamp(23px,5vw,34px);font-weight:900;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 20px rgba(255,35,65,.5)}",
+    ".mwc-scare-by{font-size:12px;color:#c3aeb5}",
+    ".mwc-scare-close{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 24px;background:rgba(255,255,255,.09);color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}",
+    "@keyframes mwcScareIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}",
+    "@media(prefers-reduced-motion:reduce){.mwc-scare-overlay{animation:none;opacity:1}}",
     ".mwc-muted-tag{display:inline-flex;align-items:center;margin-left:5px;padding:1px 6px;border-radius:7px;background:rgba(255,59,48,.2);color:#ff7770;border:1px solid rgba(255,69,58,.35);font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;flex:none}",
     ".mwc-side-tools{display:flex;padding:8px 12px 4px}",
     ".mwc-clear-chat{flex:none;border:1px solid rgba(255,69,58,.28);border-radius:9px;padding:5px 8px;background:rgba(255,69,58,.13);color:#ff928a;font:700 9px system-ui,sans-serif;cursor:pointer;white-space:nowrap}",
@@ -800,6 +813,11 @@
     card.appendChild(history);
 
     if (self) {
+      var scareOpt = $("label","mwc-scare-opt"), scareToggle = $("input"); scareToggle.type = "checkbox"; scareToggle.checked = lsGet("mwc-scare-optin") === "1";
+      var scareCopy = $("span",""); scareCopy.appendChild(document.createTextNode("Allow spooky scare effects"));
+      var scareHelp = $("small",""); scareHelp.textContent = "Optional. Only authorized staff can trigger these. Audio is capped and the effect does not flash."; scareCopy.appendChild(scareHelp);
+      scareOpt.appendChild(scareToggle); scareOpt.appendChild(scareCopy); card.appendChild(scareOpt);
+      scareToggle.addEventListener("change",function(){lsSet("mwc-scare-optin",scareToggle.checked?"1":"0");if(scareToggle.checked)warmScareAudio();toast(scareToggle.checked?"Spooky effects enabled":"Spooky effects disabled")});
       if (profileLocked(S.did) && !S.owner) {
         card.appendChild($("p", "mwc-profile-note", "Your name and profile photo are locked by staff."));
       } else {
@@ -2027,18 +2045,70 @@
     });renderSiteBlock();renderSide();renderList();updateComposer();
   }
   function modDialog(did,name){
+  /* ---------- opt-in spooky scare effects ---------- */
+  function warmScareAudio(){
+    try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!S.scareAudioCtx||S.scareAudioCtx.state==="closed")S.scareAudioCtx=new Ctx();if(S.scareAudioCtx.state==="suspended")S.scareAudioCtx.resume().catch(function(){});}catch(e){}
+  }
+  function playScareSound(){
+    try{
+      var ctx=S.scareAudioCtx;if(!ctx||ctx.state!=="running")return;
+      var now=ctx.currentTime,gain=ctx.createGain();
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.1);gain.gain.exponentialRampToValueAtTime(.0001,now+1.25);gain.connect(ctx.destination);
+      [[118,48,"sawtooth",.45],[59,34,"triangle",.55],[235,92,"sine",.2]].forEach(function(v){
+        var osc=ctx.createOscillator(),og=ctx.createGain();osc.type=v[2];osc.frequency.setValueAtTime(v[0],now);osc.frequency.exponentialRampToValueAtTime(v[1],now+1.05);og.gain.value=v[3];osc.connect(og);og.connect(gain);osc.start(now);osc.stop(now+1.3);
+      });
+    }catch(e){}
+  }
+  function showScareEffect(senderName){
+    if(lsGet("mwc-scare-optin")!=="1"||document.visibilityState==="hidden"||!document.body)return;
+    var now=Date.now();if(now-S.scareLast<10000)return;S.scareLast=now;
+    var prior=document.querySelector(".mwc-scare-overlay");if(prior&&prior.parentNode)prior.parentNode.removeChild(prior);
+    var overlay=$("div","mwc mwc-scare-overlay");overlay.setAttribute("role","alert");overlay.setAttribute("aria-live","assertive");
+    var card=$("div","mwc-scare-card"),face=$("div","mwc-scare-face");
+    face.appendChild($("div","mwc-scare-eye left"));face.appendChild($("div","mwc-scare-eye right"));face.appendChild($("div","mwc-scare-mouth"));
+    card.appendChild(face);card.appendChild($("div","mwc-scare-title","YOU'VE BEEN SPOOKED"));
+    card.appendChild($("div","mwc-scare-by","A spooky surprise from "+clean(senderName,24)));
+    var close=$("button","mwc-scare-close","Dismiss");close.type="button";card.appendChild(close);overlay.appendChild(card);document.body.appendChild(overlay);
+    playScareSound();
+    var timer=setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay)},3200);
+    close.addEventListener("click",function(){clearTimeout(timer);if(overlay.parentNode)overlay.parentNode.removeChild(overlay)});
+  }
+  function sendScare(targetDid,all){
+    if(!S.admin||!S.ch||!S.ready){toast("Scare effects are unavailable until chat is connected");return Promise.resolve(false)}
+    if(all&&!S.owner){toast("Only the OWNER can send a scare to everyone");return Promise.resolve(false)}
+    if(!all&&!can("timeout")){toast("Your staff role cannot trigger scare effects");return Promise.resolve(false)}
+    var payload={proof:S.token,to:all?"":String(targetDid||""),all:!!all,by:S.name||"Staff",ts:Date.now(),id:uid()};
+    return Promise.resolve(S.ch.send({type:"broadcast",event:"scare",payload:payload})).then(function(result){
+      var status=typeof result==="string"?result:(result&&result.status);if(status&&status!=="ok")throw new Error("Scare broadcast returned "+status);
+      toast(all?"Sent a spooky surprise to opted-in members":"Sent a spooky surprise if this member has opted in");return true;
+    }).catch(function(e){console.warn("Minason Chat scare broadcast failed:",e);toast("Couldn't send scare effect");return false});
+  }
+  function onScare(p){
+    if(!p||typeof p!=="object"||lsGet("mwc-scare-optin")!=="1")return;
+    var ts=Number(p.ts),now=Date.now(),sender=staffOf(String(p.proof||""));
+    if(!sender||!Number.isFinite(ts)||now-ts>15000||ts-now>5000)return;
+    if(p.all===true){if(sender.role!=="owner")return}
+    else{if(!sender.perms||sender.perms.timeout!==true||String(p.to||"")!==S.did)return}
+    showScareEffect(clean(p.by,24)||"Staff");
+  }
+  function jumpscareAll(){
+    if(!S.owner){toast("Only the OWNER can send a scare to everyone");return}
+    if(!window.confirm("Send a spooky surprise to everyone who has enabled scare effects? People who have not opted in will not see or hear it."))return;
+    sendScare("",true);
+  }
+
     if(!S.admin||!did)return;var targetRole=S.peers[did]&&S.peers[did].role;if(targetRole==="owner"||(S.mod&&targetRole==="mod")){toast("Your role cannot moderate this staff account");return}
     var card=$("div","mwc-card"),ic=$("div","mwc-gicon"+(S.mod?" modblue":" gold"));ic.appendChild(icon(P.shield,26));card.appendChild(ic);card.appendChild($("h3","","Moderate "+name));
     function fld(label,el){var l=$("label","mwc-fld",label);l.appendChild(el);card.appendChild(l);return l}
-    var act=$("select"),opts=[["timeout","Timeout (chat + calls)","timeout"],["rename","Force change name","rename"],["profile-lock","Lock name and profile photo","profiles"],["profile-unlock","Unlock name and profile photo","profiles"],["remove-pfp","Remove profile photo","profiles"],["clear","Remove restrictions","timeout"],["name-override","Reset username-change limit","usernameReset"],["site-block","Block from site","siteBlock"]].filter(function(o){return can(o[2])});
+    var act=$("select"),opts=[["timeout","Timeout (chat + calls)","timeout"],["jumpscare","Spooky scare (opt-in only)","timeout"],["rename","Force change name","rename"],["profile-lock","Lock name and profile photo","profiles"],["profile-unlock","Unlock name and profile photo","profiles"],["remove-pfp","Remove profile photo","profiles"],["clear","Remove restrictions","timeout"],["name-override","Reset username-change limit","usernameReset"],["site-block","Block from site","siteBlock"]].filter(function(o){return can(o[2])});
     if(!opts.length){toast("Your role has no moderation permissions");return}
     opts.forEach(function(o){var op=$("option","",o[1]);op.value=o[0];act.appendChild(op)});
     var dur=$("select");[[60000,"1 minute"],[300000,"5 minutes"],[600000,"10 minutes"],[1800000,"30 minutes"],[3600000,"1 hour"],[21600000,"6 hours"],[DAY,"1 day"],[0,"Until I remove it"]].forEach(function(o){var op=$("option","",o[1]);op.value=String(o[0]);dur.appendChild(op)});dur.value="300000";
     var reason=$("input");reason.type="text";reason.maxLength=120;reason.placeholder="Reason (they will see this)";
     var nn=$("input");nn.type="text";nn.maxLength=20;nn.placeholder="New name";
     fld("Action",act);var fd=fld("Duration",dur),fr=fld("Reason",reason),fn=fld("New name",nn);
-    function sync(){var a=act.value;fd.style.display=(a==="timeout"||a==="site-block")?"":"none";fn.style.display=a==="rename"?"":"none";fr.style.display=(a==="clear"||a==="profile-unlock"||a==="name-override")?"none":""}
-    act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="rename"){var raw=nn.value.replace(/\s+/g," ").trim();if(raw.length<2||isBadName(raw)){shake(nn);toast("That name is not allowed");return}var n=clean(raw,20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
+    function sync(){var a=act.value;fd.style.display=(a==="timeout"||a==="site-block")?"":"none";fn.style.display=a==="rename"?"":"none";fr.style.display=(a==="clear"||a==="profile-unlock"||a==="name-override"||a==="jumpscare")?"none":""}
+    act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="jumpscare"){sendScare(did,false);closeOv(ov);return}else if(a==="rename"){var raw=nn.value.replace(/\s+/g," ").trim();if(raw.length<2||isBadName(raw)){shake(nn);toast("That name is not allowed");return}var n=clean(raw,20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
   }
 
   /* ---------- staff tools (iOS-style action sheet) ---------- */
@@ -2053,7 +2123,7 @@
     }
     if (can("announce")) item("Send announcement", "Pops up for everyone", "", announcePanel);
     if (S.owner) {
-      item("Member roles", "Create colored badges and assign or remove them", "gold", customRolePanel); item("Staff panel", "Staff accounts, permissions, colors and PINs", "", staffPanel);
+      item("Member roles", "Create colored badges and assign or remove them", "gold", customRolePanel); item("Jumpscare all", "Spooky effect for members who opted in", "red", jumpscareAll); item("Staff panel", "Staff accounts, permissions, colors and PINs", "", staffPanel);
       item(S.chatLocked ? "Unlock chat" : "Lock & purge chat", S.chatLocked ? "Restore messaging for everyone" : "Lock public chat and DMs; permanently clear history", S.chatLocked ? "gold" : "red", ownerLockAndPurge);
     }
     if (can("clearChat")) item("Clear public chat", "Deletes the saved history", "red", forceClearChat);
@@ -2577,6 +2647,7 @@
           .on("broadcast",{event:"staffsync"},function(){loadStaffDir()})
           .on("broadcast",{event:"rolesync"},function(){loadUserRoles()})
           .on("broadcast",{event:"typing"},function(m){onTyping(m&&m.payload)})
+          .on("broadcast",{event:"scare"},function(m){onScare(m&&m.payload)})
           .on("broadcast",{event:"announce-end"},function(m){var p=m&&m.payload||{};if(p.id)annEndLocal(String(p.id))})
           .on("broadcast",{event:"announce"},function(m){var p=m&&m.payload||{},n=Date.now();if(n-ANN.last<1500)return;ANN.last=n;if(p.id&&p.body){var id=String(p.id);if(!ANN.seen[id]&&!ANN.q.some(function(x){return x.id===id})&&(!ANN.current||ANN.current.id!==id)){ANN.q.push({id:id,body:annText(p.body,500),from:clean(p.from,24).trim()||"Staff",label:clean(p.label,16).trim()||"STAFF",ts:Number(p.ts)||Date.now(),duration:Math.max(1000,Math.min(30000,Number(p.duration)||10000))});showNextAnnouncement()}}else fetchAnnouncements()})
           .on("broadcast",{event:"autoclear"},function(m){if(m.payload&&m.payload.proof==="mwc-expiry")onForceClear({proof:SYS})})

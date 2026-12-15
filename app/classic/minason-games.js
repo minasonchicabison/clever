@@ -8,8 +8,8 @@
 
   if (window.__mwGamesInstalled) return;
 
-  const API = "https://www.gamearter.com/api/v1/catalog";
-  const PAGE_SIZE = 50;
+  const CATALOG_URL = "./app/data/minason-games.json";
+  const PAGE_SIZE = 60;
   const CATEGORIES = [
     { key: "casual", label: "Casual" },
     { key: "puzzle", label: "Puzzle" },
@@ -61,6 +61,7 @@
     if (!game || typeof game.slug !== "string" || !/^[a-z0-9-]+$/i.test(game.slug)) {
       return false;
     }
+    if (game.min_age != null && Number(game.min_age) > 13) return false;
 
     const categories = Array.isArray(game.categories) ? game.categories : [];
     const genres = Array.isArray(game.genres) ? game.genres : [];
@@ -103,6 +104,8 @@
 
   const state = {
     games: [],
+    catalog: [],
+    catalogLoaded: false,
     offset: 0,
     total: 0,
     hasMore: true,
@@ -277,31 +280,31 @@
 
     const requestedOffset = state.offset;
     try {
-      const response = await fetch(API + "/games?limit=" + PAGE_SIZE + "&offset=" + requestedOffset, {
-        method: "GET",
-        mode: "cors",
-        credentials: "omit",
-        cache: "no-store",
-        headers: { Accept: "application/json" }
-      });
-      if (!response.ok) {
-        const details = await response.text().catch(function () { return ""; });
-        throw new Error("Catalog request failed (HTTP " + response.status + ")" +
-          (details ? ": " + details.slice(0, 100).replace(/\s+/g, " ") : "."));
+      if (!state.catalogLoaded) {
+        const catalogUrl = new URL(CATALOG_URL, window.location.href);
+        catalogUrl.searchParams.set("v", String(Date.now()));
+        const response = await window.fetch(catalogUrl.href, {
+          method: "GET",
+          mode: "same-origin",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        });
+        if (!response.ok) {
+          throw new Error("The local game catalog returned HTTP " + response.status + ".");
+        }
+
+        const payload = await response.json();
+        if (!payload || !Array.isArray(payload.games)) {
+          throw new Error("The local game catalog has an invalid format.");
+        }
+
+        state.catalog = payload.games;
+        state.total = state.catalog.length;
+        state.catalogLoaded = true;
       }
 
-      const responseText = await response.text();
-      let payload;
-      try {
-        payload = JSON.parse(responseText);
-      } catch (parseError) {
-        throw new Error("The catalog returned an invalid JSON response.");
-      }
-
-      const incoming = payload && Array.isArray(payload.games)
-        ? payload.games
-        : (payload && Array.isArray(payload.data) ? payload.data : null);
-      if (!incoming) throw new Error("The catalog response did not contain a games array.");
+      const incoming = state.catalog.slice(requestedOffset, requestedOffset + PAGE_SIZE);
       const known = new Set(state.games.map(function (game) { return game.slug; }));
       incoming.forEach(function (game) {
         if (isSuitableGame(game) && !known.has(game.slug)) {
@@ -310,18 +313,8 @@
         }
       });
 
-      if (Number.isFinite(Number(payload.total))) state.total = Number(payload.total);
-      if (typeof payload.next_offset === "number") {
-        state.offset = payload.next_offset;
-        state.hasMore = payload.next_offset < state.total;
-      } else if (payload.next_offset === null) {
-        state.offset = requestedOffset + incoming.length;
-        state.hasMore = false;
-      } else {
-        state.offset = requestedOffset + incoming.length;
-        state.hasMore = state.offset < state.total && incoming.length > 0;
-      }
-      if (!incoming.length) state.hasMore = false;
+      state.offset = requestedOffset + incoming.length;
+      state.hasMore = state.offset < state.total;
       state.loaded = true;
     } catch (error) {
       state.error = "Games could not be loaded: " + String(error && error.message ? error.message : error).slice(0, 150);

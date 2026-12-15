@@ -361,7 +361,7 @@ body.mw-starting > :first-child {
             <button class="mw-boot-retry" id="mw-boot-retry" type="button">Reload Minason Web</button>
           </div>
         </div>
-        <button id="mw-games-toggle" class="mw-games-floating" type="button" aria-haspopup="dialog" aria-label="Open Minason Games" title="Games">
+        <button id="mw-games-toggle" class="mw-games-floating" type="button" aria-haspopup="dialog" aria-label="Open Minason Games" title="Games" onclick="if(window.minasonGames)window.minasonGames.open();">
           <span class="mw-games-icon">🎮</span><span class="mw-games-label">Games</span>
         </button>
         <script><![CDATA[
@@ -419,7 +419,7 @@ body.mw-starting > :first-child {
         <script src="./app/classic/minason-chat.js?v=3.3.9"></script>
         <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
         <script src="./app/classic/minason-fx-layout-fix.js?v=2"></script>
-        <script src="./app/classic/minason-games.js?v=6"></script>
+        <script src="./app/classic/minason-games.js?v=7"></script>
       </body>
     </html>
   </foreignObject>

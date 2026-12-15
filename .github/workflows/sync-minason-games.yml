@@ -1,0 +1,150 @@
+name: Sync Minason Games catalog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/sync-minason-games.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minason-games-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download and filter game catalog
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "app/data/minason-games.json";
+          const endpoint = "https://www.gamearter.com/api/v1/catalog/games";
+          const pageSize = 200;
+          const allowedGenres = new Set([
+            "casual", "puzzle", "racing", "sports", "sport", "arcade",
+            "simulation", "simulator", "educational", "education", "kids",
+            "music", "drawing", "cooking", "board", "logic", "match3",
+            "idle", "clicker", "hypercasual"
+          ]);
+          const blockedMetadata = /action|adventure|combat|shoot|weapon|war|battle|casino|gambl|horror|fight|adult|nsfw|sex|mature|18plus|drug|alcohol|smok|vape|nicotine/i;
+          const blockedText = /\b(shoot|shooter|shooting|gun|guns|weapon|weapons|war|battle|combat|fight|fighter|fighting|horror|terror|murder|casino|gambling|betting|poker|roulette|blackjack|slots|drug|drugs|adult|nsfw|sexual|mature|alcohol|smoking|vape|nicotine)\b/i;
+          const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+          function isSuitable(game) {
+            if (!game || typeof game.slug !== "string" || !/^[a-z0-9-]+$/i.test(game.slug)) return false;
+            if (game.min_age != null && Number(game.min_age) > 13) return false;
+            const genres = Array.isArray(game.genres) ? game.genres : (Array.isArray(game.categories) ? game.categories : []);
+            const categories = Array.isArray(game.categories) ? game.categories : genres;
+            const tags = Array.isArray(game.tags) ? game.tags : [];
+            if (!genres.concat(categories).some(value => allowedGenres.has(normalize(value)))) return false;
+            if (genres.concat(categories, tags).some(value => blockedMetadata.test(normalize(value)))) return false;
+            if (blockedText.test([game.name, game.description].concat(tags).join(" "))) return false;
+            return true;
+          }
+
+          async function main() {
+            const all = [];
+            let offset = 0;
+            let total = Infinity;
+
+            for (let page = 0; page < 100; page++) {
+              const url = new URL(endpoint);
+              url.searchParams.set("limit", String(pageSize));
+              url.searchParams.set("offset", String(offset));
+
+              const response = await fetch(url, {
+                headers: { Accept: "application/json" },
+                signal: AbortSignal.timeout(30000)
+              });
+              if (!response.ok) throw new Error("GameArter catalog returned HTTP " + response.status);
+              const payload = await response.json();
+              if (!payload || !Array.isArray(payload.games)) {
+                throw new Error("GameArter returned an invalid catalog response.");
+              }
+
+              all.push(...payload.games);
+              total = Number.isFinite(Number(payload.total)) ? Number(payload.total) : total;
+              const next = Number(payload.next_offset);
+              if (!payload.games.length || payload.next_offset == null || !Number.isFinite(next) || next <= offset) break;
+              offset = next;
+              if (all.length >= total) break;
+            }
+
+            if (!all.length) throw new Error("GameArter returned an empty catalog.");
+            const games = all.filter(isSuitable).map(game => {
+              const genres = Array.isArray(game.genres) ? game.genres : (Array.isArray(game.categories) ? game.categories : []);
+              const categories = Array.isArray(game.categories) ? game.categories : genres;
+              const result = {
+                slug: game.slug,
+                name: String(game.name || "Untitled game"),
+                genres,
+                categories,
+                tags: Array.isArray(game.tags) ? game.tags : [],
+                thumbnail: typeof game.thumbnail === "string" ? game.thumbnail : "",
+                platforms: game.platforms && typeof game.platforms === "object" ? game.platforms : {},
+                url: "https://www.gamearter.com/game/" + encodeURIComponent(game.slug) + "/"
+              };
+              if (game.min_age != null && Number.isFinite(Number(game.min_age))) result.min_age = Number(game.min_age);
+              return result;
+            });
+
+            if (!games.length) throw new Error("No games passed the catalog safety filters; keeping the previous catalog.");
+            fs.mkdirSync("app/data", { recursive: true });
+
+            let previousGames = null;
+            try {
+              previousGames = JSON.parse(fs.readFileSync(path, "utf8")).games;
+            } catch (_) {}
+
+            if (JSON.stringify(previousGames) === JSON.stringify(games)) {
+              console.log("Catalog unchanged; no commit needed. Games: " + games.length);
+              return;
+            }
+
+            const output = {
+              schema_version: 1,
+              generated_at: new Date().toISOString(),
+              source: "GameArter",
+              total_available: total,
+              total_safe_games: games.length,
+              games
+            };
+            fs.writeFileSync(path, JSON.stringify(output, null, 2) + "\n");
+            console.log("Saved " + games.length + " filtered games from " + all.length + " catalog entries.");
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Commit updated catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/data/minason-games.json
+          if git diff --cached --quiet; then
+            echo "No catalog changes to commit."
+            exit 0
+          fi
+          git commit -m "Sync filtered Minason Games catalog"
+          git push origin HEAD:main

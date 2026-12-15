@@ -2043,7 +2043,7 @@
     try{
       var ctx=S.scareAudioCtx;if(!ctx||ctx.state!=="running")return;
       var now=ctx.currentTime,gain=ctx.createGain();
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.1);gain.gain.exponentialRampToValueAtTime(.0001,now+1.25);gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(1,now+.1);gain.gain.exponentialRampToValueAtTime(.0001,now+1.25);gain.connect(ctx.destination);
       [[118,48,"sawtooth",.45],[59,34,"triangle",.55],[235,92,"sine",.2]].forEach(function(v){
         var osc=ctx.createOscillator(),og=ctx.createGain();osc.type=v[2];osc.frequency.setValueAtTime(v[0],now);osc.frequency.exponentialRampToValueAtTime(v[1],now+1.05);og.gain.value=v[3];osc.connect(og);og.connect(gain);osc.start(now);osc.stop(now+1.3);
       });

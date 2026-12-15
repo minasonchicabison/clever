@@ -327,6 +327,22 @@ body.mw-starting > :first-child {
 			})();
         ]]></script>
               <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5/index.css" />
+        <style><![CDATA[
+          #mw-games-toggle {
+            position: fixed !important; top: max(12px, env(safe-area-inset-top)) !important;
+            right: max(12px, env(safe-area-inset-right)) !important; z-index: 2147482901 !important;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            height: 32px; margin: 0; padding: 0 13px; border: 1px solid rgba(255,255,255,.18);
+            border-radius: 999px; color: #fff; background: rgba(28,25,48,.94);
+            box-shadow: 0 8px 28px rgba(0,0,0,.32); cursor: pointer;
+            font: 700 11px/1 system-ui, sans-serif; white-space: nowrap;
+          }
+          #mw-games-toggle .mw-games-icon { font-size: 14px; }
+          @media (max-width: 420px) {
+            #mw-games-toggle { width: 34px; min-width: 34px; height: 32px; padding: 0; }
+            #mw-games-toggle .mw-games-label { display: none; }
+          }
+        ]]></style>
       </head>
       <body class="light-mode mw-starting">
         <div id="app"></div>
@@ -343,6 +359,9 @@ body.mw-starting > :first-child {
             <button class="mw-boot-retry" id="mw-boot-retry" type="button">Reload Minason Web</button>
           </div>
         </div>
+        <button id="mw-games-toggle" type="button" aria-haspopup="dialog" aria-label="Open Minason Games" title="Games">
+          <span class="mw-games-icon">🎮</span><span class="mw-games-label">Games</span>
+        </button>
         <script><![CDATA[
 			(function () {
 				var screen = document.getElementById("mw-boot-screen");
@@ -395,10 +414,10 @@ body.mw-starting > :first-child {
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
         <script src="./app/classic/minason-classic.js?v=v1"></script>
         <script src="./app/classic/minason-schedule.js?v=2.2.0"></script>
-        <script src="./app/classic/minason-chat.js?v=3.3.8"></script>
+        <script src="./app/classic/minason-chat.js?v=3.3.9"></script>
         <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
         <script src="./app/classic/minason-fx-layout-fix.js?v=2"></script>
-        <script src="./app/classic/minason-games.js?v=5"></script>
+        <script src="./app/classic/minason-games.js?v=6"></script>
       </body>
     </html>
   </foreignObject>

@@ -509,6 +509,573 @@
       "desktop": true,
       "mobile": true
     }
+  },
+  {
+    "slug": "ant-flap",
+    "name": "Ant Flap",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "reflex",
+      "arcade"
+    ],
+    "description": "Guide a tiny ant through a scrolling course with simple tap controls.",
+    "icon": "🐜",
+    "path": "./app/games/local/ant-flap/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "ant-jump",
+    "name": "Ant Jump",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "platforms",
+      "arcade"
+    ],
+    "description": "Bounce between moving, fragile and springy platforms as you climb.",
+    "icon": "🦗",
+    "path": "./app/games/local/ant-jump/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "dino-run",
+    "name": "Dino Run",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "runner",
+      "reflex"
+    ],
+    "description": "Jump over obstacles in an endless dinosaur running game.",
+    "icon": "🦖",
+    "path": "./app/games/local/dino-run/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "piano-tap",
+    "name": "Piano Tap",
+    "categories": [
+      "music"
+    ],
+    "genres": [
+      "music"
+    ],
+    "tags": [
+      "rhythm",
+      "music"
+    ],
+    "description": "Tap the highlighted piano keys in the right order.",
+    "icon": "🎹",
+    "path": "./app/games/local/piano-tap/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "bubble-pop",
+    "name": "Bubble Pop",
+    "categories": [
+      "casual"
+    ],
+    "genres": [
+      "casual"
+    ],
+    "tags": [
+      "matching",
+      "casual"
+    ],
+    "description": "Match groups of colored bubbles to clear the board.",
+    "icon": "🫧",
+    "path": "./app/games/local/bubble-pop/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "merge-drop",
+    "name": "Merge Drop",
+    "categories": [
+      "casual"
+    ],
+    "genres": [
+      "casual"
+    ],
+    "tags": [
+      "matching",
+      "casual"
+    ],
+    "description": "Drop matching fruit to combine them into larger fruit.",
+    "icon": "🍉",
+    "path": "./app/games/local/merge-drop/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "water-sort",
+    "name": "Water Sort",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "sorting",
+      "logic"
+    ],
+    "description": "Sort colored liquid into matching tubes.",
+    "icon": "🧪",
+    "path": "./app/games/local/water-sort/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "gem-match",
+    "name": "Gem Match",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "matching",
+      "logic"
+    ],
+    "description": "Swap adjacent gems to make matches and clear the board.",
+    "icon": "💎",
+    "path": "./app/games/local/gem-match/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "maze-muncher",
+    "name": "Maze Muncher",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "maze",
+      "arcade"
+    ],
+    "description": "Collect dots in a maze while avoiding roaming ghosts.",
+    "icon": "🟡",
+    "path": "./app/games/local/maze-muncher/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "air-hockey",
+    "name": "Air Hockey",
+    "categories": [
+      "sports"
+    ],
+    "genres": [
+      "sports"
+    ],
+    "tags": [
+      "sports",
+      "single player"
+    ],
+    "description": "Play a fast air-hockey match against the computer.",
+    "icon": "🏒",
+    "path": "./app/games/local/air-hockey/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "reversi",
+    "name": "Reversi",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "classic",
+      "strategy"
+    ],
+    "description": "Flip your opponent's discs and control the board.",
+    "icon": "⚪",
+    "path": "./app/games/local/reversi/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "sokoban",
+    "name": "Sokoban",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "levels"
+    ],
+    "description": "Push crates onto their target spaces across puzzle levels.",
+    "icon": "📦",
+    "path": "./app/games/local/sokoban/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "lights-out",
+    "name": "Lights Out",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "brain"
+    ],
+    "description": "Toggle lights and solve the board by switching them all off.",
+    "icon": "💡",
+    "path": "./app/games/local/lights-out/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "hanoi",
+    "name": "Hanoi",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "classic"
+    ],
+    "description": "Move the complete disk stack using the classic tower puzzle rules.",
+    "icon": "🗼",
+    "path": "./app/games/local/hanoi/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "pipe-connect",
+    "name": "Pipe Connect",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "connect"
+    ],
+    "description": "Rotate pipe pieces to build a path from start to finish.",
+    "icon": "🔧",
+    "path": "./app/games/local/pipe-connect/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "rush-hour",
+    "name": "Rush Hour",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "cars",
+      "logic"
+    ],
+    "description": "Slide cars to clear a path for the red car to exit.",
+    "icon": "🚗",
+    "path": "./app/games/local/rush-hour/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "mahjong-link",
+    "name": "Mahjong Link",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "tiles",
+      "matching"
+    ],
+    "description": "Match identical tiles using paths with limited turns.",
+    "icon": "🀄",
+    "path": "./app/games/local/mahjong-link/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "nonogram",
+    "name": "Nonogram",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "numbers"
+    ],
+    "description": "Use number clues to fill in the correct picture grid.",
+    "icon": "🎨",
+    "path": "./app/games/local/nonogram/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "checkers",
+    "name": "Checkers",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "classic",
+      "strategy"
+    ],
+    "description": "Play checkers against a computer opponent.",
+    "icon": "🔵",
+    "path": "./app/games/local/checkers/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "snakes-ladders",
+    "name": "Snakes and Ladders",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "classic",
+      "dice"
+    ],
+    "description": "Race to the final square in this classic board game.",
+    "icon": "🎲",
+    "path": "./app/games/local/snakes-ladders/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "hoop-shot",
+    "name": "Hoop Shot",
+    "categories": [
+      "sports"
+    ],
+    "genres": [
+      "sports"
+    ],
+    "tags": [
+      "basketball",
+      "sports"
+    ],
+    "description": "Score baskets by aiming the ball at a moving hoop.",
+    "icon": "🏀",
+    "path": "./app/games/local/hoop-shot/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "mini-golf",
+    "name": "Mini Golf",
+    "categories": [
+      "sports"
+    ],
+    "genres": [
+      "sports"
+    ],
+    "tags": [
+      "golf",
+      "sports"
+    ],
+    "description": "Play nine miniature golf holes with obstacles and tricky angles.",
+    "icon": "⛳",
+    "path": "./app/games/local/mini-golf/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "helicopter",
+    "name": "Helicopter",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "arcade",
+      "reflex"
+    ],
+    "description": "Keep a helicopter moving through an endless cave course.",
+    "icon": "🚁",
+    "path": "./app/games/local/helicopter/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "gomoku",
+    "name": "Gomoku",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "classic",
+      "strategy"
+    ],
+    "description": "Connect five in a row on the classic board.",
+    "icon": "⚫",
+    "path": "./app/games/local/gomoku/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "mancala",
+    "name": "Mancala",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "classic",
+      "strategy"
+    ],
+    "description": "Move seeds around the board and collect the most.",
+    "icon": "🫘",
+    "path": "./app/games/local/mancala/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "bowling",
+    "name": "Bowling",
+    "categories": [
+      "sports"
+    ],
+    "genres": [
+      "sports"
+    ],
+    "tags": [
+      "sports",
+      "precision"
+    ],
+    "description": "Play ten frames and try to score a perfect game.",
+    "icon": "🎳",
+    "path": "./app/games/local/bowling/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "penalty-kick",
+    "name": "Penalty Kick",
+    "categories": [
+      "sports"
+    ],
+    "genres": [
+      "sports"
+    ],
+    "tags": [
+      "soccer",
+      "sports"
+    ],
+    "description": "Take turns against a goalkeeper in a five-round soccer challenge.",
+    "icon": "⚽",
+    "path": "./app/games/local/penalty-kick/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
   }
 ];
   const CATEGORIES = [
@@ -640,7 +1207,7 @@
         '<div class="mw-games-status" role="status" aria-live="polite">Loading games...</div>' +
         '<div class="mw-games-grid" role="list"></div>' +
         '<button class="mw-games-more" type="button" data-action="more">Load more games</button>' +
-        '<div class="mw-games-note">25 games are hosted directly in Minason’s Clever repository. No external game-provider catalog or game server is used.</div>' +
+        '<div class="mw-games-note">52 games are hosted directly in Minason’s Clever repository. No external game-provider catalog or game server is used.</div>' +
       '</section>' +
       '<section class="mw-games-player" hidden="hidden">' +
         '<div class="mw-games-player-head">' +
@@ -692,9 +1259,7 @@
       });
       if (!categoryMatch) return false;
       if (!query) return true;
-      const text = String(game.name || "") + " " + categories.map(function (item) {
-        return item.label;
-      }).join(" ");
+      const text = [game.name, game.description].concat(categories.map(function (item) { return item.label; }), Array.isArray(game.tags) ? game.tags : []).join(" ");
       return text.toLowerCase().indexOf(query) !== -1;
     });
   }
@@ -717,14 +1282,14 @@
         img.remove();
         const fallback = createHtmlElement("span");
         fallback.className = "mw-game-placeholder";
-        fallback.textContent = "🎮";
+        fallback.textContent = String(game.icon || "🎮");
         cover.appendChild(fallback);
       }, { once: true });
       cover.appendChild(img);
     } else {
       const fallback = createHtmlElement("span");
       fallback.className = "mw-game-placeholder";
-      fallback.textContent = "🎮";
+      fallback.textContent = String(game.icon || "🎮");
       cover.appendChild(fallback);
     }
 
@@ -937,6 +1502,6 @@
   if (observerTarget) mountObserver.observe(observerTarget, { childList: true, subtree: true });
   mountButton();
   window.setInterval(mountButton, 1200);
-  window.minasonGames = { open: openPanel, close: closePanel };
+  window.minasonGames = { open: openPanel, close: closePanel, back: backToCatalog };
   window.__mwGamesInstalled = true;
 })();

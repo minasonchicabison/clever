@@ -2014,7 +2014,6 @@
       if(t===S.did&&!had){if(k==="block"){renderSiteBlock();return}notice(k==="to"?"You're timed out":(k==="mc"?"You're muted in chat":(k==="mk"?"You're muted in calls":"Your access is blocked")),[["By",clean(x.by,24)||senderRole.toUpperCase()],["Time left",remTxt(until),"left"],["Reason",clean(x.reason,120)||"No reason given"]]);enforce()}
     });renderSiteBlock();renderSide();renderList();updateComposer();
   }
-  function modDialog(did,name){
   /* ---------- spooky surprise effects ---------- */
   function warmScareAudio(){
     try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!S.scareAudioCtx||S.scareAudioCtx.state==="closed")S.scareAudioCtx=new Ctx();if(S.scareAudioCtx.state==="suspended")S.scareAudioCtx.resume().catch(function(){});}catch(e){}
@@ -2070,7 +2069,7 @@
     if(!window.confirm("Send a brief spooky surprise to everyone currently connected to Minason Chat?"))return;
     sendScare("",true);
   }
-
+  function modDialog(did,name){
     if(!S.admin||!did)return;var targetRole=S.peers[did]&&S.peers[did].role;if(targetRole==="owner"||(S.mod&&targetRole==="mod")){toast("Your role cannot moderate this staff account");return}
     var card=$("div","mwc-card"),ic=$("div","mwc-gicon"+(S.mod?" modblue":" gold"));ic.appendChild(icon(P.shield,26));card.appendChild(ic);card.appendChild($("h3","","Moderate "+name));
     function fld(label,el){var l=$("label","mwc-fld",label);l.appendChild(el);card.appendChild(l);return l}

@@ -355,14 +355,15 @@
     state.category = categorySelect.value;
     render();
   });
-  // Capture clicks at the document level so button moves/re-renders cannot lose the handler.
-  document.addEventListener("click", function (event) {
-    const target = event.target;
-    const button = target && target.closest ? target.closest("#mw-games-toggle") : null;
-    if (!button) return;
-    event.preventDefault();
-    if (!panel.classList.contains("is-open")) openPanel();
-  }, true);
+  function bindToggle(button) {
+    if (!button || button.__mwGamesClickBound) return;
+    button.__mwGamesClickBound = true;
+    button.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      openPanel();
+    }, true);
+  }
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && panel.classList.contains("is-open")) closePanel();
@@ -382,6 +383,7 @@
       button.title = "Games";
       button.innerHTML = '<span class="mw-games-icon">🎮</span><span class="mw-games-label">Games</span>';
     }
+    bindToggle(button);
     const shell = pageBody.querySelector(".browser-omnibox-shell");
     const urlWrap = shell && shell.querySelector(".url-wrap");
     if (shell && urlWrap) {

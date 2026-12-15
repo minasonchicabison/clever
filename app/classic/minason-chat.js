@@ -408,9 +408,6 @@
     ".mwc-adm{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px 1px 4px;border-radius:8px;background:linear-gradient(180deg,#ffe27a,#f5b301);color:#3b2a00;font:800 9px/12px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(245,179,1,.45);flex:none}",
     ".mwc-mod{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
     ".mwc-role-tag{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(180deg,#a5dcff,#268fff);color:#061d38;font:800 9px/12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 0 8px rgba(38,143,255,.4);flex:none}",
-    ".mwc-scare-opt{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:11px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045);color:#fff;font-size:12px;line-height:1.4}",
-    ".mwc-scare-opt input{flex:none;margin:2px 0 0;accent-color:#ff453a}",
-    ".mwc-scare-opt small{display:block;margin-top:3px;color:#aab4c8;font-size:10px}",
     ".mwc-scare-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,rgba(74,12,27,.96),rgba(5,4,9,.985) 68%);color:#fff;font-family:system-ui,sans-serif;opacity:0;animation:mwcScareIn .32s ease-out forwards}",
     ".mwc-scare-card{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(430px,100%);text-align:center}",
     ".mwc-scare-face{position:relative;width:min(52vw,230px);height:min(58vw,255px);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 30%,#30202a 0%,#100c14 58%,#050407 100%);box-shadow:0 0 55px rgba(167,18,54,.32),inset 0 0 34px rgba(0,0,0,.9);border:1px solid rgba(255,90,120,.12)}",
@@ -813,11 +810,6 @@
     card.appendChild(history);
 
     if (self) {
-      var scareOpt = $("label","mwc-scare-opt"), scareToggle = $("input"); scareToggle.type = "checkbox"; scareToggle.checked = lsGet("mwc-scare-optin") === "1";
-      var scareCopy = $("span",""); scareCopy.appendChild(document.createTextNode("Allow spooky scare effects"));
-      var scareHelp = $("small",""); scareHelp.textContent = "Optional. Only authorized staff can trigger these. Audio is capped and the effect does not flash."; scareCopy.appendChild(scareHelp);
-      scareOpt.appendChild(scareToggle); scareOpt.appendChild(scareCopy); card.appendChild(scareOpt);
-      scareToggle.addEventListener("change",function(){lsSet("mwc-scare-optin",scareToggle.checked?"1":"0");if(scareToggle.checked)warmScareAudio();toast(scareToggle.checked?"Spooky effects enabled":"Spooky effects disabled")});
       if (profileLocked(S.did) && !S.owner) {
         card.appendChild($("p", "mwc-profile-note", "Your name and profile photo are locked by staff."));
       } else {
@@ -2045,7 +2037,7 @@
     });renderSiteBlock();renderSide();renderList();updateComposer();
   }
   function modDialog(did,name){
-  /* ---------- opt-in spooky scare effects ---------- */
+  /* ---------- spooky surprise effects ---------- */
   function warmScareAudio(){
     try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!S.scareAudioCtx||S.scareAudioCtx.state==="closed")S.scareAudioCtx=new Ctx();if(S.scareAudioCtx.state==="suspended")S.scareAudioCtx.resume().catch(function(){});}catch(e){}
   }
@@ -2060,7 +2052,7 @@
     }catch(e){}
   }
   function showScareEffect(senderName){
-    if(lsGet("mwc-scare-optin")!=="1"||document.visibilityState==="hidden"||!document.body)return;
+    if(document.visibilityState==="hidden"||!document.body)return;
     var now=Date.now();if(now-S.scareLast<10000)return;S.scareLast=now;
     var prior=document.querySelector(".mwc-scare-overlay");if(prior&&prior.parentNode)prior.parentNode.removeChild(prior);
     var overlay=$("div","mwc mwc-scare-overlay");overlay.setAttribute("role","alert");overlay.setAttribute("aria-live","assertive");
@@ -2080,11 +2072,11 @@
     var payload={proof:S.token,to:all?"":String(targetDid||""),all:!!all,by:S.name||"Staff",ts:Date.now(),id:uid()};
     return Promise.resolve(S.ch.send({type:"broadcast",event:"scare",payload:payload})).then(function(result){
       var status=typeof result==="string"?result:(result&&result.status);if(status&&status!=="ok")throw new Error("Scare broadcast returned "+status);
-      toast(all?"Sent a spooky surprise to opted-in members":"Sent a spooky surprise if this member has opted in");return true;
+      toast(all?"Sent a spooky surprise to connected members":"Sent a spooky surprise");return true;
     }).catch(function(e){console.warn("Minason Chat scare broadcast failed:",e);toast("Couldn't send scare effect");return false});
   }
   function onScare(p){
-    if(!p||typeof p!=="object"||lsGet("mwc-scare-optin")!=="1")return;
+    if(!p||typeof p!=="object")return;
     var ts=Number(p.ts),now=Date.now(),sender=staffOf(String(p.proof||""));
     if(!sender||!Number.isFinite(ts)||now-ts>15000||ts-now>5000)return;
     if(p.all===true){if(sender.role!=="owner")return}
@@ -2093,14 +2085,14 @@
   }
   function jumpscareAll(){
     if(!S.owner){toast("Only the OWNER can send a scare to everyone");return}
-    if(!window.confirm("Send a spooky surprise to everyone who has enabled scare effects? People who have not opted in will not see or hear it."))return;
+    if(!window.confirm("Send a brief spooky surprise to everyone currently connected to Minason Chat?"))return;
     sendScare("",true);
   }
 
     if(!S.admin||!did)return;var targetRole=S.peers[did]&&S.peers[did].role;if(targetRole==="owner"||(S.mod&&targetRole==="mod")){toast("Your role cannot moderate this staff account");return}
     var card=$("div","mwc-card"),ic=$("div","mwc-gicon"+(S.mod?" modblue":" gold"));ic.appendChild(icon(P.shield,26));card.appendChild(ic);card.appendChild($("h3","","Moderate "+name));
     function fld(label,el){var l=$("label","mwc-fld",label);l.appendChild(el);card.appendChild(l);return l}
-    var act=$("select"),opts=[["timeout","Timeout (chat + calls)","timeout"],["jumpscare","Spooky scare (opt-in only)","timeout"],["rename","Force change name","rename"],["profile-lock","Lock name and profile photo","profiles"],["profile-unlock","Unlock name and profile photo","profiles"],["remove-pfp","Remove profile photo","profiles"],["clear","Remove restrictions","timeout"],["name-override","Reset username-change limit","usernameReset"],["site-block","Block from site","siteBlock"]].filter(function(o){return can(o[2])});
+    var act=$("select"),opts=[["timeout","Timeout (chat + calls)","timeout"],["jumpscare","Spooky scare","timeout"],["rename","Force change name","rename"],["profile-lock","Lock name and profile photo","profiles"],["profile-unlock","Unlock name and profile photo","profiles"],["remove-pfp","Remove profile photo","profiles"],["clear","Remove restrictions","timeout"],["name-override","Reset username-change limit","usernameReset"],["site-block","Block from site","siteBlock"]].filter(function(o){return can(o[2])});
     if(!opts.length){toast("Your role has no moderation permissions");return}
     opts.forEach(function(o){var op=$("option","",o[1]);op.value=o[0];act.appendChild(op)});
     var dur=$("select");[[60000,"1 minute"],[300000,"5 minutes"],[600000,"10 minutes"],[1800000,"30 minutes"],[3600000,"1 hour"],[21600000,"6 hours"],[DAY,"1 day"],[0,"Until I remove it"]].forEach(function(o){var op=$("option","",o[1]);op.value=String(o[0]);dur.appendChild(op)});dur.value="300000";
@@ -2123,7 +2115,7 @@
     }
     if (can("announce")) item("Send announcement", "Pops up for everyone", "", announcePanel);
     if (S.owner) {
-      item("Member roles", "Create colored badges and assign or remove them", "gold", customRolePanel); item("Jumpscare all", "Spooky effect for members who opted in", "red", jumpscareAll); item("Staff panel", "Staff accounts, permissions, colors and PINs", "", staffPanel);
+      item("Member roles", "Create colored badges and assign or remove them", "gold", customRolePanel); item("Jumpscare all", "Surprise everyone currently connected", "red", jumpscareAll); item("Staff panel", "Staff accounts, permissions, colors and PINs", "", staffPanel);
       item(S.chatLocked ? "Unlock chat" : "Lock & purge chat", S.chatLocked ? "Restore messaging for everyone" : "Lock public chat and DMs; permanently clear history", S.chatLocked ? "gold" : "red", ownerLockAndPurge);
     }
     if (can("clearChat")) item("Clear public chat", "Deletes the saved history", "red", forceClearChat);
@@ -2939,6 +2931,8 @@
   /* ---------- init ---------- */
   function init() {
     if (!document.body) { setTimeout(init, 100); return; }
+    document.addEventListener("pointerdown", warmScareAudio, { once: true, passive: true });
+    document.addEventListener("keydown", warmScareAudio, { once: true });
     build(); renderSiteBlock();
     ensureButton();
     setInterval(ensureButton, 1200);

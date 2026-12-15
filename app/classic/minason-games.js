@@ -8,8 +8,509 @@
 
   if (window.__mwGamesInstalled) return;
 
-  const CATALOG_URL = "./app/data/minason-games.json";
   const PAGE_SIZE = 60;
+  const LOCAL_GAMES = [
+  {
+    "slug": "2048",
+    "name": "2048",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "numbers",
+      "tiles"
+    ],
+    "description": "Merge matching number tiles.",
+    "path": "./app/games/local/2048/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "breakout",
+    "name": "Brick Breaker",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "classic",
+      "arcade"
+    ],
+    "description": "Bounce the ball and clear the bricks.",
+    "path": "./app/games/local/breakout/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "connect4",
+    "name": "Connect Four",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "strategy",
+      "board"
+    ],
+    "description": "Connect four pieces before the computer does.",
+    "path": "./app/games/local/connect4/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "cookieclicker",
+    "name": "Cookie Tapper",
+    "categories": [
+      "idle"
+    ],
+    "genres": [
+      "idle"
+    ],
+    "tags": [
+      "idle",
+      "clicker"
+    ],
+    "description": "Build a bigger cookie collection with upgrades.",
+    "path": "./app/games/local/cookieclicker/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "crossyroad",
+    "name": "Road Hopper",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "reflex",
+      "casual"
+    ],
+    "description": "Hop across busy roads and keep moving.",
+    "path": "./app/games/local/crossyroad/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "doodlejump",
+    "name": "Sky Hopper",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "platform",
+      "jump"
+    ],
+    "description": "Bounce upward and see how high you can go.",
+    "path": "./app/games/local/doodlejump/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "flappy",
+    "name": "Flappy Flyer",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "timing",
+      "reflex"
+    ],
+    "description": "Tap to fly through the openings.",
+    "path": "./app/games/local/flappy/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "geometrydash",
+    "name": "Neon Dash",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "rhythm",
+      "reflex"
+    ],
+    "description": "Jump over obstacles in a neon runner.",
+    "path": "./app/games/local/geometrydash/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "helix",
+    "name": "Helix Drop",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "timing",
+      "arcade"
+    ],
+    "description": "Guide the ball down a twisting tower.",
+    "path": "./app/games/local/helix/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "memory",
+    "name": "Memory Match",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "memory",
+      "cards"
+    ],
+    "description": "Flip cards and find all matching pairs.",
+    "path": "./app/games/local/memory/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "minesweeper",
+    "name": "Minesweeper",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "puzzle"
+    ],
+    "description": "Clear the grid using number clues.",
+    "path": "./app/games/local/minesweeper/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "pong",
+    "name": "Pong",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "classic",
+      "sports"
+    ],
+    "description": "Play a classic paddle game against the computer.",
+    "path": "./app/games/local/pong/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "reaction",
+    "name": "Reaction Time",
+    "categories": [
+      "casual"
+    ],
+    "genres": [
+      "casual"
+    ],
+    "tags": [
+      "reaction",
+      "timing"
+    ],
+    "description": "Test how quickly you react to the signal.",
+    "path": "./app/games/local/reaction/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "run3",
+    "name": "Space Runner",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "runner",
+      "platform"
+    ],
+    "description": "Run through a twisting space tunnel.",
+    "path": "./app/games/local/run3/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "simon",
+    "name": "Simon",
+    "categories": [
+      "music"
+    ],
+    "genres": [
+      "music"
+    ],
+    "tags": [
+      "music",
+      "memory"
+    ],
+    "description": "Repeat the growing sequence of lights and sounds.",
+    "path": "./app/games/local/simon/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "sliding-puzzle",
+    "name": "Sliding Puzzle",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "logic",
+      "tiles"
+    ],
+    "description": "Arrange the numbered tiles in order.",
+    "path": "./app/games/local/sliding-puzzle/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "slither",
+    "name": "Slither Snake",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "snake",
+      "arcade"
+    ],
+    "description": "Guide your snake around the arena and collect points.",
+    "path": "./app/games/local/slither/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "slope",
+    "name": "Slope Run",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "reflex",
+      "runner"
+    ],
+    "description": "Steer down a winding neon course.",
+    "path": "./app/games/local/slope/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "snake",
+    "name": "Snake",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "classic",
+      "arcade"
+    ],
+    "description": "Collect food and grow without hitting the walls.",
+    "path": "./app/games/local/snake/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "stack",
+    "name": "Stack Tower",
+    "categories": [
+      "arcade"
+    ],
+    "genres": [
+      "arcade"
+    ],
+    "tags": [
+      "timing",
+      "arcade"
+    ],
+    "description": "Stack moving blocks as high as you can.",
+    "path": "./app/games/local/stack/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "sudoku",
+    "name": "Sudoku",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "numbers",
+      "logic"
+    ],
+    "description": "Complete the number grid using logic.",
+    "path": "./app/games/local/sudoku/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "tetris",
+    "name": "Block Stack",
+    "categories": [
+      "puzzle"
+    ],
+    "genres": [
+      "puzzle"
+    ],
+    "tags": [
+      "blocks",
+      "puzzle"
+    ],
+    "description": "Fit falling blocks together to clear lines.",
+    "path": "./app/games/local/tetris/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "tictactoe",
+    "name": "Tic-Tac-Toe",
+    "categories": [
+      "board"
+    ],
+    "genres": [
+      "board"
+    ],
+    "tags": [
+      "board",
+      "strategy"
+    ],
+    "description": "Play the classic strategy game against the computer.",
+    "path": "./app/games/local/tictactoe/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "whackamole",
+    "name": "Whack-a-Mole",
+    "categories": [
+      "casual"
+    ],
+    "genres": [
+      "casual"
+    ],
+    "tags": [
+      "reflex",
+      "casual"
+    ],
+    "description": "Hit the pop-up targets before time runs out.",
+    "path": "./app/games/local/whackamole/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  },
+  {
+    "slug": "polytrack",
+    "name": "Track Racer",
+    "categories": [
+      "racing"
+    ],
+    "genres": [
+      "racing"
+    ],
+    "tags": [
+      "racing",
+      "driving"
+    ],
+    "description": "Race around a compact track and beat your lap time.",
+    "path": "./app/games/local/polytrack/index.html",
+    "platforms": {
+      "desktop": true,
+      "mobile": true
+    }
+  }
+];
   const CATEGORIES = [
     { key: "casual", label: "Casual" },
     { key: "puzzle", label: "Puzzle" },
@@ -92,11 +593,8 @@
 
   function trustedImageUrl(value) {
     try {
-      const url = new URL(value);
-      if (url.protocol !== "https:" || !/(^|\.)gamearter\.com$/i.test(url.hostname)) {
-        return "";
-      }
-      return url.href;
+      const url = new URL(value, window.location.href);
+      return url.origin === window.location.origin ? url.href : "";
     } catch (error) {
       return "";
     }
@@ -104,10 +602,10 @@
 
   const state = {
     games: [],
-    catalog: [],
-    catalogLoaded: false,
+    catalog: LOCAL_GAMES,
+    catalogLoaded: true,
     offset: 0,
-    total: 0,
+    total: LOCAL_GAMES.length,
     hasMore: true,
     loading: false,
     loaded: false,
@@ -142,7 +640,7 @@
         '<div class="mw-games-status" role="status" aria-live="polite">Loading games...</div>' +
         '<div class="mw-games-grid" role="list"></div>' +
         '<button class="mw-games-more" type="button" data-action="more">Load more games</button>' +
-        '<div class="mw-games-note">Games are provided by GameArter and run on its servers. The game provider may display its own ads.</div>' +
+        '<div class="mw-games-note">25 games are hosted directly in Minason’s Clever repository. No external game-provider catalog or game server is used.</div>' +
       '</section>' +
       '<section class="mw-games-player" hidden="hidden">' +
         '<div class="mw-games-player-head">' +
@@ -262,7 +760,7 @@
         ? "No games match that search. Load another page to keep looking."
         : "No games are available right now.";
     } else {
-      status.textContent = "Showing " + games.length + " games from the catalog.";
+      status.textContent = "Showing " + games.length + " self-hosted games.";
     }
 
     moreButton.hidden = !state.hasMore && !state.error;
@@ -280,30 +778,6 @@
 
     const requestedOffset = state.offset;
     try {
-      if (!state.catalogLoaded) {
-        const catalogUrl = new URL(CATALOG_URL, window.location.href);
-        catalogUrl.searchParams.set("v", String(Date.now()));
-        const response = await window.fetch(catalogUrl.href, {
-          method: "GET",
-          mode: "same-origin",
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { Accept: "application/json" }
-        });
-        if (!response.ok) {
-          throw new Error("The local game catalog returned HTTP " + response.status + ".");
-        }
-
-        const payload = await response.json();
-        if (!payload || !Array.isArray(payload.games)) {
-          throw new Error("The local game catalog has an invalid format.");
-        }
-
-        state.catalog = payload.games;
-        state.total = state.catalog.length;
-        state.catalogLoaded = true;
-      }
-
       const incoming = state.catalog.slice(requestedOffset, requestedOffset + PAGE_SIZE);
       const known = new Set(state.games.map(function (game) { return game.slug; }));
       incoming.forEach(function (game) {
@@ -326,18 +800,27 @@
 
   function playGame(game) {
     if (!game || !/^[a-z0-9-]+$/i.test(String(game.slug || ""))) return;
+    const expectedPath = "./app/games/local/" + game.slug + "/index.html";
+    if (game.path !== expectedPath) return;
+
+    let gameUrl;
+    try {
+      gameUrl = new URL(game.path, window.location.href);
+    } catch (error) {
+      state.error = "This local game could not be opened.";
+      render();
+      return;
+    }
+    if (gameUrl.origin !== window.location.origin) {
+      state.error = "Only games hosted by Minason can be opened here.";
+      render();
+      return;
+    }
+
+    state.error = "";
     currentTitle.textContent = String(game.name || "Game");
     frame.title = String(game.name || "Game");
-    let gameUrl = "https://www.gamearter.com/game/" + encodeURIComponent(game.slug) + "/";
-    if (typeof game.url === "string") {
-      try {
-        const parsedUrl = new URL(game.url);
-        if (parsedUrl.protocol === "https:" && /(^|\.)gamearter\.com$/i.test(parsedUrl.hostname)) {
-          gameUrl = parsedUrl.href;
-        }
-      } catch (error) {}
-    }
-    frame.src = gameUrl;
+    frame.src = gameUrl.href;
     browserView.hidden = true;
     playerView.hidden = false;
   }

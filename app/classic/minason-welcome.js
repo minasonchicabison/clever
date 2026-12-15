@@ -10,6 +10,14 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
+      v: "2.9.4", date: "Dec 2026", title: "Minason Games",
+      items: [
+        ["NEW", "Games button in the browser toolbar"],
+        ["NEW", "Browse and play games from one catalog"],
+        ["FIX", "Keep Games button visible while the toolbar loads"]
+      ]
+    },
+    {
       v: "2.9.3", date: "Dec 2026", title: "Chat startup fix",
       items: [
         ["FIX", "Restore chat initialization on embedded pages"]

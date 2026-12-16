@@ -4,7 +4,7 @@ on:
     branches:
       - apply/minason-games-update
     paths:
-      - .tmp-minason-games-update.b64
+      - .tmp-minason-games-update.ready
 permissions:
   contents: write
 jobs:
@@ -20,9 +20,10 @@ jobs:
           BASE_SHA: 494caa72c32c6b8916e0db2dcf8607b193e616a5
         run: |
           set -euo pipefail
+          cat .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 > .tmp-minason-games-update.b64
           base64 --decode .tmp-minason-games-update.b64 | gzip -d > /tmp/minason-games.patch
           git am /tmp/minason-games.patch
-          git rm -f .tmp-minason-games-update.b64 .github/workflows/temporary-apply-games.yml
+          git rm -f .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 .tmp-minason-games-update.b64 .tmp-minason-games-update.ready .github/workflows/temporary-apply-games.yml
           tree="$(git write-tree)"
           commit="$(printf '%s\n' 'Clean up and improve Minason Play games' | git -c user.name='minason' -c user.email='minason@users.noreply.github.com' commit-tree "$tree" -p "$BASE_SHA")"
           git push origin "$commit:refs/heads/main"

@@ -1,0 +1,36 @@
+name: Import self-hosted Minason Play games
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/import-offline-game-pack.yml"
+      - ".github/scripts/sync-offline-game-pack.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minason-offline-game-import
+  cancel-in-progress: false
+
+jobs:
+  import-games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out Minason
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download, deduplicate, and self-host games
+        run: node .github/scripts/sync-offline-game-pack.mjs

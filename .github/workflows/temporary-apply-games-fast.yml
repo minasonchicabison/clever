@@ -1,0 +1,50 @@
+name: Apply Minason Play update (sparse)
+on:
+  push:
+    branches:
+      - apply/minason-games-update-fast
+    paths:
+      - .tmp-minason-games-update.ready
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apply/minason-games-update-fast
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            .github/workflows/temporary-apply-games.yml
+            .github/workflows/temporary-apply-games-fast.yml
+            .tmp-minason-games-update.part1
+            .tmp-minason-games-update.part2
+            .tmp-minason-games-update.part3
+            .tmp-minason-games-update.ready
+            app/classic/minason-games.js
+            minason.online.svg
+          sparse-checkout-cone-mode: false
+      - name: Apply patch and publish only two target files
+        env:
+          BASE_SHA: 494caa72c32c6b8916e0db2dcf8607b193e616a5
+        run: |
+          set -euo pipefail
+          cat .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 > .tmp-minason-games-update.b64
+          base64 --decode .tmp-minason-games-update.b64 | gzip -d > /tmp/minason-games.patch
+          git am /tmp/minason-games.patch
+          git rm -f .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 .tmp-minason-games-update.b64 .tmp-minason-games-update.ready .github/workflows/temporary-apply-games.yml .github/workflows/temporary-apply-games-fast.yml
+          git fetch --depth=1 origin "$BASE_SHA"
+          git fetch --depth=1 origin main
+          main_head="$(git rev-parse FETCH_HEAD)"
+          changed="$(git diff --name-only "$BASE_SHA" "$main_head" | sort)"
+          expected="$(printf '%s\n' '.github/workflows/temporary-apply-games-fast.yml' '.github/workflows/temporary-apply-games.yml' | sort)"
+          if [ "$changed" != "$expected" ]; then
+            echo "Main contains unexpected changes; refusing to overwrite it."
+            printf 'Unexpected changed paths:\n%s\n' "$changed"
+            exit 1
+          fi
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Clean up and improve Minason Play games' | git -c user.name='minason' -c user.email='minason@users.noreply.github.com' commit-tree "$tree" -p "$BASE_SHA")"
+          git push --force-with-lease="refs/heads/main:$main_head" origin "$commit:refs/heads/main"

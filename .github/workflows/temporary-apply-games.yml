@@ -1,0 +1,28 @@
+name: Apply Minason Play update
+on:
+  push:
+    branches:
+      - apply/minason-games-update
+    paths:
+      - .tmp-minason-games-update.b64
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apply/minason-games-update
+          fetch-depth: 0
+      - name: Apply the supplied patch and publish only its two file changes
+        env:
+          BASE_SHA: 494caa72c32c6b8916e0db2dcf8607b193e616a5
+        run: |
+          set -euo pipefail
+          base64 --decode .tmp-minason-games-update.b64 | gzip -d > /tmp/minason-games.patch
+          git am /tmp/minason-games.patch
+          git rm -f .tmp-minason-games-update.b64 .github/workflows/temporary-apply-games.yml
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Clean up and improve Minason Play games' | git -c user.name='minason' -c user.email='minason@users.noreply.github.com' commit-tree "$tree" -p "$BASE_SHA")"
+          git push origin "$commit:refs/heads/main"

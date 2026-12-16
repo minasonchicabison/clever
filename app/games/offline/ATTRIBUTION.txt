@@ -1,0 +1,8 @@
+Minason Play offline game imports
+
+Source: https://github.com/CoolDude2349/Offline-HTML-Games-Pack
+Imported into this repository with permission confirmed by the site maintainer.
+
+The source pack describes these as single-file offline HTML games. Source files
+ending in .htm are stored here with the .html extension. Original HTML contents
+are kept intact; only filenames are normalized for Minason Play.

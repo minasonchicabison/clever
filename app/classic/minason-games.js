@@ -12,6 +12,7 @@
   const offlineCatalogUrl = loaderScript && loaderScript.src
     ? new URL("../data/minason-offline-games.json", loaderScript.src).href
     : new URL("./app/data/minason-offline-games.json", window.location.href).href;
+  const offlineGamesBaseUrl = new URL("https://raw.githubusercontent.com/minasonchicabison/clever/main/app/games/offline/");
   let gameLoadToken = 0;
 
   const PAGE_SIZE = 60;
@@ -142,16 +143,17 @@
 
         payload.games.forEach(function (game) {
           if (!isSuitableGame(game)) return;
+          if (!/^[a-z0-9-]+\.html$/i.test(String(game.sourceUrl || ""))) return;
           let source;
           try {
-            source = new URL(String(game.sourceUrl || ""));
+            source = new URL(String(game.sourceUrl), offlineGamesBaseUrl);
           } catch (error) {
             return;
           }
 
-          if (source.origin !== "https://raw.githubusercontent.com" ||
-              !source.href.startsWith("https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/") ||
-              !/\.(html?|htm)$/i.test(source.pathname)) return;
+          if (source.origin !== offlineGamesBaseUrl.origin ||
+              !source.href.startsWith(offlineGamesBaseUrl.href) ||
+              !/\.html$/i.test(source.pathname)) return;
 
           const key = normalize(game.slug);
           if (!key || known.has(key)) return;
@@ -374,12 +376,20 @@
 
     const expectedLocalPath = "./app/games/local/" + game.slug + "/index.html";
     const isLocal = game.path === expectedLocalPath;
+    const isImportedOffline = typeof game.sourceUrl === "string" && /^[a-z0-9-]+\.html$/i.test(game.sourceUrl);
     let contentUrl;
 
     try {
       if (isLocal) {
         contentUrl = new URL(game.path, window.location.href);
         if (contentUrl.origin !== window.location.origin) throw new Error("Invalid local game URL");
+      } else if (isImportedOffline) {
+        contentUrl = new URL(game.sourceUrl, offlineGamesBaseUrl);
+        if (contentUrl.origin !== offlineGamesBaseUrl.origin ||
+            !contentUrl.href.startsWith(offlineGamesBaseUrl.href) ||
+            !/\.html$/i.test(contentUrl.pathname)) {
+          throw new Error("Invalid imported game URL");
+        }
       } else {
         contentUrl = new URL(String(game.sourceUrl || ""));
         const trustedPrefix = "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/";

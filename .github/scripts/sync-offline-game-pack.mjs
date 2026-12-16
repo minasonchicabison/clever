@@ -114,12 +114,38 @@ async function downloadGame(game, upstreamUrl, targetPath) {
 }
 
 function patchOnce(source, oldText, newText, label) {
+  source = source.replace(/\\r\\n/g, "\\n");
+  oldText = oldText.replace(/\\r\\n/g, "\\n");
   if (source.includes(newText)) return source;
-  const first = source.indexOf(oldText);
-  if (first < 0 || source.indexOf(oldText, first + oldText.length) >= 0) {
-    throw new Error("Could not safely patch " + label);
+
+  let first = source.indexOf(oldText);
+  let matchedLength = oldText.length;
+  if (first < 0) {
+    const sourceLines = source.split("\\n");
+    const oldLines = oldText.split("\\n");
+    const matches = [];
+    for (let i = 0; i <= sourceLines.length - oldLines.length; i++) {
+      let matchesLines = true;
+      for (let j = 0; j < oldLines.length; j++) {
+        if (sourceLines[i + j].trim() !== oldLines[j].trim()) {
+          matchesLines = false;
+          break;
+        }
+      }
+      if (matchesLines) matches.push(i);
+    }
+    if (matches.length !== 1) {
+      throw new Error("Could not safely patch " + label + " (matched " + matches.length + " locations)");
+    }
+    const startLine = matches[0];
+    first = sourceLines.slice(0, startLine).join("\\n").length;
+    if (startLine > 0) first++;
+    matchedLength = oldLines.join("\\n").length;
+  } else if (source.indexOf(oldText, first + oldText.length) >= 0) {
+    throw new Error("Could not safely patch " + label + " (multiple exact matches)");
   }
-  return source.slice(0, first) + newText + source.slice(first + oldText.length);
+
+  return source.slice(0, first) + newText + source.slice(first + matchedLength);
 }
 
 async function main() {

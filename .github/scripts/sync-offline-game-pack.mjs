@@ -12,7 +12,7 @@ const MAIN_PATH = "app/data/minason-games.json";
 const LOADER_PATH = "app/classic/minason-games.js";
 const GAME_DIR = "app/games/offline";
 const MAX_FILE_BYTES = 95 * 1024 * 1024;
-const BATCH_BYTES = 350 * 1024 * 1024;
+const BATCH_BYTES = 250 * 1024 * 1024;
 const safeCategories = new Set([
   "casual", "puzzle", "racing", "sports", "sport", "arcade", "simulation",
   "simulator", "educational", "education", "kids", "music", "drawing",

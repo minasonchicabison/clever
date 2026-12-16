@@ -2,10 +2,10 @@
   "schema_version": 1,
   "source": "CoolDude2349/Offline-HTML-Games-Pack",
   "source_branch": "master",
-  "generated_at": "2026-12-15T23:43:42.966Z",
+  "generated_at": "2026-12-16T12:21:14.492Z",
   "source_html_files": 352,
-  "imported_game_count": 167,
-  "note": "Additional single-file games are fetched only when selected and parsed as HTML in the isolated Minason Play player. Source files are not duplicated in this repository.",
+  "imported_game_count": 238,
+  "note": "Self-hosted offline games. Upstream .htm files are stored as .html. Existing games, duplicate titles, and exact duplicate files are excluded.",
   "games": [
     {
       "slug": "1-on-1-soccer",
@@ -3008,6 +3008,1294 @@
       "description": "Play Zrist in Minason Play.",
       "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/zrist.html",
       "sourceFile": "zrist.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "3d-flight-simulator",
+      "name": "3D Flight Simulator",
+      "categories": [
+        "simulation"
+      ],
+      "genres": [
+        "simulation"
+      ],
+      "tags": [],
+      "description": "Play 3D Flight Simulator in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/3D-flight-simulator.html",
+      "sourceFile": "3d-flight-simulator.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "baseball-bros",
+      "name": "Baseball Bros",
+      "categories": [
+        "sports"
+      ],
+      "genres": [
+        "sports"
+      ],
+      "tags": [],
+      "description": "Play Baseball Bros in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/baseball-bros.html",
+      "sourceFile": "baseball-bros.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "bouncy-motors",
+      "name": "Bouncy Motors",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Bouncy Motors in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/bouncy-motors.html",
+      "sourceFile": "bouncy-motors.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "cut-the-rope-2",
+      "name": "Cut the Rope 2",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Cut the Rope 2 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/cut-the-rope-2.html",
+      "sourceFile": "cut-the-rope-2.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "cut-the-rope-time-travel",
+      "name": "Cut the Rope Time Travel",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Cut the Rope Time Travel in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/cut-the-rope-time-travel.html",
+      "sourceFile": "cut-the-rope-time-travel.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "cut-the-rope",
+      "name": "Cut the Rope",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Cut the Rope in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/cut-the-rope.html",
+      "sourceFile": "cut-the-rope.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "doodle-jump",
+      "name": "Doodle Jump",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Doodle Jump in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/doodle-jump.html",
+      "sourceFile": "doodle-jump.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "drift-hunters-pro",
+      "name": "Drift Hunters Pro",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Drift Hunters Pro in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/drift-hunters-pro.html",
+      "sourceFile": "drift-hunters-pro.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "flappy-bird",
+      "name": "Flappy Bird",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Flappy Bird in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/flappy-bird.html",
+      "sourceFile": "flappy-bird.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "fruit-ninja",
+      "name": "Fruit Ninja",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Fruit Ninja in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/fruit-ninja.html",
+      "sourceFile": "fruit-ninja.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "friday-night-funkin",
+      "name": "Friday Night Funkin",
+      "categories": [
+        "music"
+      ],
+      "genres": [
+        "music"
+      ],
+      "tags": [],
+      "description": "Play Friday Night Funkin in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/friday-night-funkin.html",
+      "sourceFile": "friday-night-funkin.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "geometry-dash-lite",
+      "name": "Geometry Dash Lite",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Geometry Dash Lite in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/geometry-dash-lite.html",
+      "sourceFile": "geometry-dash-lite.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "geometry-dash",
+      "name": "Geometry Dash",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Geometry Dash in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/geometry-dash.html",
+      "sourceFile": "geometry-dash.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "geometry-vibes",
+      "name": "Geometry Vibes",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Geometry Vibes in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/geometry-vibes.html",
+      "sourceFile": "geometry-vibes.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "highway-traffic",
+      "name": "Highway Traffic",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Highway Traffic in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/highway-traffic.html",
+      "sourceFile": "highway-traffic.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "hover-racer-drive",
+      "name": "Hover Racer Drive",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Hover Racer Drive in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/hover-racer-drive.html",
+      "sourceFile": "hover-racer-drive.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "kart-bros",
+      "name": "Kart Bros",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Kart Bros in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/kart-bros.html",
+      "sourceFile": "kart-bros.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "learn-to-fly-3",
+      "name": "Learn to Fly 3",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Learn to Fly 3 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/learn-to-fly-3.html",
+      "sourceFile": "learn-to-fly-3.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "level-devil",
+      "name": "Level Devil",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Level Devil in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/level-devil.html",
+      "sourceFile": "level-devil.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "little-alchemy-2",
+      "name": "Little Alchemy 2",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Little Alchemy 2 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/little-alchemy-2.html",
+      "sourceFile": "little-alchemy-2.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "minesweeper",
+      "name": "Minesweeper",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Minesweeper in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/minesweeper.html",
+      "sourceFile": "minesweeper.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "moto-x3m-2",
+      "name": "Moto X3M 2",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Moto X3M 2 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/moto-x3m-2.html",
+      "sourceFile": "moto-x3m-2.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "moto-x3m-3",
+      "name": "Moto X3M 3",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Moto X3M 3 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/moto-x3m-3.html",
+      "sourceFile": "moto-x3m-3.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "moto-x3m-pool-party",
+      "name": "Moto X3M Pool Party",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Moto X3M Pool Party in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/moto-x3m-pool-party.html",
+      "sourceFile": "moto-x3m-pool-party.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "moto-x3m-winter",
+      "name": "Moto X3M Winter",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Moto X3M Winter in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/moto-x3m-winter.html",
+      "sourceFile": "moto-x3m-winter.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "openttd",
+      "name": "OpenTTD",
+      "categories": [
+        "simulation"
+      ],
+      "genres": [
+        "simulation"
+      ],
+      "tags": [],
+      "description": "Play OpenTTD in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/openTTD.html",
+      "sourceFile": "openttd.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "ovo-3-dimensions",
+      "name": "OvO 3 Dimensions",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play OvO 3 Dimensions in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/ovo-3-dimensions.html",
+      "sourceFile": "ovo-3-dimensions.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-bakeria",
+      "name": "Papa's Bakeria",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Bakeria in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-bakeria.html",
+      "sourceFile": "papas-bakeria.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-cheeseria",
+      "name": "Papa's Cheeseria",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Cheeseria in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-cheeseria.html",
+      "sourceFile": "papas-cheeseria.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-donuteria",
+      "name": "Papa's Donuteria",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Donuteria in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-donuteria.html",
+      "sourceFile": "papas-donuteria.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-pastaria",
+      "name": "Papa's Pastaria",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Pastaria in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-pastaria.html",
+      "sourceFile": "papas-pastaria.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-scooperia",
+      "name": "Papa's Scooperia",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Scooperia in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-scooperia.html",
+      "sourceFile": "papas-scooperia.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "papas-sushiria",
+      "name": "Papa's Sushiria",
+      "categories": [
+        "cooking"
+      ],
+      "genres": [
+        "cooking"
+      ],
+      "tags": [],
+      "description": "Play Papa's Sushiria in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/papas-sushiria.html",
+      "sourceFile": "papas-sushiria.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "polytrack",
+      "name": "Polytrack",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Polytrack in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/polytrack.html",
+      "sourceFile": "polytrack.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "pou",
+      "name": "Pou",
+      "categories": [
+        "casual",
+        "simulation"
+      ],
+      "genres": [
+        "casual",
+        "simulation"
+      ],
+      "tags": [],
+      "description": "Play Pou in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/pou.html",
+      "sourceFile": "pou.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "riddle-school-5",
+      "name": "Riddle School 5",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Riddle School 5 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/riddle-school-5.html",
+      "sourceFile": "riddle-school-5.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "riddle-transfer",
+      "name": "Riddle Transfer",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Riddle Transfer in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/riddle-transfer.html",
+      "sourceFile": "riddle-transfer.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "riddle-transfer-2",
+      "name": "Riddle Transfer 2",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Riddle Transfer 2 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/riddle-transfer-2.html",
+      "sourceFile": "riddle-transfer-2.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "rooftop-run",
+      "name": "Rooftop Run",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Rooftop Run in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/rooftop-run.html",
+      "sourceFile": "rooftop-run.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "slope",
+      "name": "Slope",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Slope in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/slope.html",
+      "sourceFile": "slope.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "slope-3",
+      "name": "Slope 3",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Slope 3 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/slope-3.html",
+      "sourceFile": "slope-3.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "snowball-io",
+      "name": "Snowball.io",
+      "categories": [
+        "casual",
+        "arcade"
+      ],
+      "genres": [
+        "casual",
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Snowball.io in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/snowball-io.html",
+      "sourceFile": "snowball-io.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "space-waves",
+      "name": "Space Waves",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Space Waves in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/space-waves.html",
+      "sourceFile": "space-waves.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "speed-stars",
+      "name": "Speed Stars",
+      "categories": [
+        "sports"
+      ],
+      "genres": [
+        "sports"
+      ],
+      "tags": [],
+      "description": "Play Speed Stars in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/speed-stars.html",
+      "sourceFile": "speed-stars.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "stack",
+      "name": "Stack",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Stack in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/stack.html",
+      "sourceFile": "stack.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "super-bike-the-champion",
+      "name": "Super Bike the Champion",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Super Bike the Champion in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/super-bike-the-champion.html",
+      "sourceFile": "super-bike-the-champion.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "super-star-car",
+      "name": "Super Star Car",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Super Star Car in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/super-star-car.html",
+      "sourceFile": "super-star-car.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "tanuki-sunset",
+      "name": "Tanuki Sunset",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Tanuki Sunset in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/tanuki-sunset.html",
+      "sourceFile": "tanuki-sunset.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "tap-road",
+      "name": "Tap Road",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Tap Road in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/tap-road.html",
+      "sourceFile": "tap-road.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "unicycle-hero",
+      "name": "Unicycle Hero",
+      "categories": [
+        "sports"
+      ],
+      "genres": [
+        "sports"
+      ],
+      "tags": [],
+      "description": "Play Unicycle Hero in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/unicycle-hero.html",
+      "sourceFile": "unicycle-hero.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-4",
+      "name": "Vex 4",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Vex 4 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-4.html",
+      "sourceFile": "vex-4.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-5",
+      "name": "Vex 5",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Vex 5 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-5.html",
+      "sourceFile": "vex-5.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-x3m",
+      "name": "Vex X3M",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Vex X3M in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-x3m.html",
+      "sourceFile": "vex-x3m.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-x3m-2",
+      "name": "Vex X3M 2",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Vex X3M 2 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-x3m-2.html",
+      "sourceFile": "vex-x3m-2.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "wheelie-bike",
+      "name": "Wheelie Bike",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Wheelie Bike in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/wheelie-bike.html",
+      "sourceFile": "wheelie-bike.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "wheely-4",
+      "name": "Wheely 4",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Wheely 4 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/wheely-4.html",
+      "sourceFile": "wheely-4.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "wheely-5",
+      "name": "Wheely 5",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Wheely 5 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/wheely-5.html",
+      "sourceFile": "wheely-5.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "wheely-6",
+      "name": "Wheely 6",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Wheely 6 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/wheely-6.html",
+      "sourceFile": "wheely-6.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "wheely-7",
+      "name": "Wheely 7",
+      "categories": [
+        "puzzle"
+      ],
+      "genres": [
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Wheely 7 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/wheely-7.html",
+      "sourceFile": "wheely-7.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "cookie-clicker",
+      "name": "Cookie Clicker",
+      "categories": [
+        "idle",
+        "clicker"
+      ],
+      "genres": [
+        "idle",
+        "clicker"
+      ],
+      "tags": [],
+      "description": "Play Cookie Clicker in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/cookie-clicker.htm",
+      "sourceFile": "cookie-clicker.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "crossy-road",
+      "name": "Crossy Road",
+      "categories": [
+        "casual",
+        "arcade"
+      ],
+      "genres": [
+        "casual",
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Crossy Road in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/crossy-road.htm",
+      "sourceFile": "crossy-road.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "dreadhead-parkour",
+      "name": "Dreadhead Parkour",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Dreadhead Parkour in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/dreadhead-parkour.htm",
+      "sourceFile": "dreadhead-parkour.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "drift-boss",
+      "name": "Drift Boss",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Drift Boss in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/drift-boss.htm",
+      "sourceFile": "drift-boss.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "elastic-face",
+      "name": "Elastic Face",
+      "categories": [
+        "casual"
+      ],
+      "genres": [
+        "casual"
+      ],
+      "tags": [],
+      "description": "Play Elastic Face in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/elastic-face.htm",
+      "sourceFile": "elastic-face.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "moto-x3m",
+      "name": "Moto X3M",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Moto X3M in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/moto-x3m.htm",
+      "sourceFile": "moto-x3m.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "snow-rider",
+      "name": "Snow Rider",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Snow Rider in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/snow-rider.htm",
+      "sourceFile": "snow-rider.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "snow-road",
+      "name": "Snow Road",
+      "categories": [
+        "racing"
+      ],
+      "genres": [
+        "racing"
+      ],
+      "tags": [],
+      "description": "Play Snow Road in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/snow-road.htm",
+      "sourceFile": "snow-road.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "tomb-of-the-mask",
+      "name": "Tomb of the Mask",
+      "categories": [
+        "arcade",
+        "puzzle"
+      ],
+      "genres": [
+        "arcade",
+        "puzzle"
+      ],
+      "tags": [],
+      "description": "Play Tomb of the Mask in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/tomb-of-the-mask.htm",
+      "sourceFile": "tomb-of-the-mask.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-6",
+      "name": "Vex 6",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Vex 6 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-6.htm",
+      "sourceFile": "vex-6.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-7",
+      "name": "Vex 7",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Vex 7 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-7.htm",
+      "sourceFile": "vex-7.html",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      }
+    },
+    {
+      "slug": "vex-8",
+      "name": "Vex 8",
+      "categories": [
+        "arcade"
+      ],
+      "genres": [
+        "arcade"
+      ],
+      "tags": [],
+      "description": "Play Vex 8 in Minason Play.",
+      "sourceUrl": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/vex-8.htm",
+      "sourceFile": "vex-8.html",
       "platforms": {
         "desktop": true,
         "mobile": true

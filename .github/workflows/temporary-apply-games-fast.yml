@@ -2,7 +2,7 @@ name: Apply Minason Play update (sparse)
 on:
   push:
     branches:
-      - apply/minason-games-update-final8
+      - apply/minason-games-update-final9
     paths:
       - .tmp-minason-games-update.ready
 permissions:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: apply/minason-games-update-final8
+          ref: apply/minason-games-update-final9
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
@@ -37,7 +37,8 @@ jobs:
           git config --local user.name "minason"
           git config --local user.email "minason@users.noreply.github.com"
           git am /tmp/minason-games.patch
-          git rm -f .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 .tmp-minason-games-update.b64 .tmp-minason-games-update.ready .github/workflows/temporary-apply-games.yml .github/workflows/temporary-apply-games-fast.yml
+          git rm -f .tmp-minason-games-update.part1 .tmp-minason-games-update.part2 .tmp-minason-games-update.part3 .tmp-minason-games-update.ready .github/workflows/temporary-apply-games.yml .github/workflows/temporary-apply-games-fast.yml
+          rm -f .tmp-minason-games-update.b64
           git fetch --depth=1 origin "$BASE_SHA"
           git fetch --depth=1 origin main
           main_head="$(git rev-parse FETCH_HEAD)"

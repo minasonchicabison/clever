@@ -2,7 +2,7 @@ name: Apply Minason Play update (sparse)
 on:
   push:
     branches:
-      - apply/minason-games-update-final9
+      - apply/minason-games-update-final10
     paths:
       - .tmp-minason-games-update.ready
 permissions:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: apply/minason-games-update-final9
+          ref: apply/minason-games-update-final10
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
@@ -50,6 +50,5 @@ jobs:
             exit 1
           fi
           tree="$(git write-tree)"
-          echo "TREE_SHA=$tree"
-          echo "BASE_SHA=$BASE_SHA"
-          echo "MAIN_HEAD=$main_head"
+          commit="$(printf '%s' 'Clean up and improve Minason Play games' | git commit-tree "$tree" -p "$BASE_SHA")"
+          git push --force-with-lease="refs/heads/main:$main_head" origin "$commit:refs/heads/main"

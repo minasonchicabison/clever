@@ -2,7 +2,7 @@ name: Apply Minason Play update (sparse)
 on:
   push:
     branches:
-      - apply/minason-games-update-fast
+      - apply/minason-games-update-final3
     paths:
       - .tmp-minason-games-update.ready
 permissions:

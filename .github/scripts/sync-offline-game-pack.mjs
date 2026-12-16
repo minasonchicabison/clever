@@ -282,9 +282,7 @@ async function main() {
     '  const offlineCatalogUrl = loaderScript && loaderScript.src',
     '    ? new URL("../data/minason-offline-games.json", loaderScript.src).href',
     '    : new URL("./app/data/minason-offline-games.json", window.location.href).href;',
-    '  const offlineGamesBaseUrl = loaderScript && loaderScript.src',
-    '    ? new URL("../games/offline/", loaderScript.src)',
-    '    : new URL("./app/games/offline/", window.location.href);',
+    '  const offlineGamesBaseUrl = new URL("https://raw.githubusercontent.com/minasonchicabison/clever/main/app/games/offline/");',
     '  let gameLoadToken = 0;'
   ].join("\n");
 
@@ -301,10 +299,10 @@ async function main() {
     '',
     '          if (source.origin !== "https://raw.githubusercontent.com" ||',
     '              !source.href.startsWith("https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/") ||',
-    '              !/\\\\.(html?|htm)$/i.test(source.pathname)) return;'
+    '              !/\\.(html?|htm)$/i.test(source.pathname)) return;'
   ].join("\n");
   const validationNew = [
-    '          if (!/^[a-z0-9-]+\\\\.html$/i.test(String(game.sourceUrl || ""))) return;',
+    '          if (!/^[a-z0-9-]+\\.html$/i.test(String(game.sourceUrl || ""))) return;',
     '          let source;',
     '          try {',
     '            source = new URL(String(game.sourceUrl), offlineGamesBaseUrl);',
@@ -314,7 +312,7 @@ async function main() {
     '',
     '          if (source.origin !== offlineGamesBaseUrl.origin ||',
     '              !source.href.startsWith(offlineGamesBaseUrl.href) ||',
-    '              !/\\\\.html$/i.test(source.pathname)) return;'
+    '              !/\\.html$/i.test(source.pathname)) return;'
   ].join("\n");
   loader = patchOnce(loader, validationOld, validationNew, "offline game catalog URL validation");
 
@@ -332,7 +330,7 @@ async function main() {
     '        const trustedPrefix = "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/";',
     '        if (contentUrl.origin !== "https://raw.githubusercontent.com" ||',
     '            !contentUrl.href.startsWith(trustedPrefix) ||',
-    '            !/\\\\.(html?|htm)$/i.test(contentUrl.pathname)) {',
+    '            !/\\.(html?|htm)$/i.test(contentUrl.pathname)) {',
     '          throw new Error("Invalid game source");',
     '        }',
     '      }'
@@ -340,7 +338,7 @@ async function main() {
   const playNew = [
     '    const expectedLocalPath = "./app/games/local/" + game.slug + "/index.html";',
     '    const isLocal = game.path === expectedLocalPath;',
-    '    const isImportedOffline = typeof game.sourceUrl === "string" && /^[a-z0-9-]+\\\\.html$/i.test(game.sourceUrl);',
+    '    const isImportedOffline = typeof game.sourceUrl === "string" && /^[a-z0-9-]+\\.html$/i.test(game.sourceUrl);',
     '    let contentUrl;',
     '',
     '    try {',
@@ -351,7 +349,7 @@ async function main() {
     '        contentUrl = new URL(game.sourceUrl, offlineGamesBaseUrl);',
     '        if (contentUrl.origin !== offlineGamesBaseUrl.origin ||',
     '            !contentUrl.href.startsWith(offlineGamesBaseUrl.href) ||',
-    '            !/\\\\.html$/i.test(contentUrl.pathname)) {',
+    '            !/\\.html$/i.test(contentUrl.pathname)) {',
     '          throw new Error("Invalid imported game URL");',
     '        }',
     '      } else {',
@@ -359,7 +357,7 @@ async function main() {
     '        const trustedPrefix = "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/master/offline/";',
     '        if (contentUrl.origin !== "https://raw.githubusercontent.com" ||',
     '            !contentUrl.href.startsWith(trustedPrefix) ||',
-    '            !/\\\\.(html?|htm)$/i.test(contentUrl.pathname)) {',
+    '            !/\\.(html?|htm)$/i.test(contentUrl.pathname)) {',
     '          throw new Error("Invalid game source");',
     '        }',
     '      }'
@@ -383,8 +381,14 @@ async function main() {
   fs.writeFileSync(path.join(ROOT, GAME_DIR, "ATTRIBUTION.txt"), attribution);
 
   git(["add", "--", OFFLINE_PATH, LOADER_PATH, path.join(GAME_DIR, "ATTRIBUTION.txt")]);
-  const staged = execFileSync("git", ["diff", "--cached", "--quiet"], { cwd: ROOT, stdio: "ignore" });
-  if (staged === undefined) {
+  let hasStagedChanges = false;
+  try {
+    execFileSync("git", ["diff", "--cached", "--quiet"], { cwd: ROOT, stdio: "ignore" });
+  } catch (error) {
+    if (error.status !== 1) throw error;
+    hasStagedChanges = true;
+  }
+  if (hasStagedChanges) {
     git(["commit", "-m", "Use self-hosted Minason Play games"]);
     git(["push", "origin", "HEAD:main"]);
   }

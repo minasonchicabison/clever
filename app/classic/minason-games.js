@@ -221,6 +221,14 @@
           '<div class="mw-games-featured-heading"><div><span>DISCOVER</span><strong>Featured games</strong></div><span class="mw-games-featured-caption">Refreshes every hour</span></div>' +
           '<div class="mw-games-featured-grid" role="list"></div>' +
         '</section>' +
+        '<section class="mw-games-shelf mw-games-favorites-shelf" aria-label="Favorite games">' +
+          '<div class="mw-games-featured-heading"><div><span>YOUR LIBRARY</span><strong>Favorites</strong></div><span class="mw-games-featured-caption">Your saved games</span></div>' +
+          '<div class="mw-games-shelf-grid mw-games-favorites-grid" role="list"></div>' +
+        '</section>' +
+        '<section class="mw-games-shelf mw-games-mostplayed-shelf" aria-label="Most played games">' +
+          '<div class="mw-games-featured-heading"><div><span>YOUR TOP PICKS</span><strong>Most played</strong></div><span class="mw-games-featured-caption">Based on your playtime</span></div>' +
+          '<div class="mw-games-shelf-grid mw-games-mostplayed-grid" role="list"></div>' +
+        '</section>' +
         '<div class="mw-games-status" role="status" aria-live="polite">Loading games...</div>' +
         '<button class="mw-games-catalog-retry" type="button" hidden="hidden">Try again</button>' +
         '<div class="mw-games-grid" role="list"></div>' +
@@ -264,6 +272,10 @@
   const grid = panel.querySelector(".mw-games-grid");
   const featuredGrid = panel.querySelector(".mw-games-featured-grid");
   const featuredSection = panel.querySelector(".mw-games-featured");
+  const favoritesShelf = panel.querySelector(".mw-games-favorites-shelf");
+  const favoritesGrid = panel.querySelector(".mw-games-favorites-grid");
+  const mostPlayedShelf = panel.querySelector(".mw-games-mostplayed-shelf");
+  const mostPlayedGrid = panel.querySelector(".mw-games-mostplayed-grid");
   const status = panel.querySelector(".mw-games-status");
   const catalogRetryButton = panel.querySelector(".mw-games-catalog-retry");
   const frame = panel.querySelector(".mw-games-frame");
@@ -392,6 +404,7 @@
     }
     add("", "All games (" + state.catalog.length + ")");
     add("@favorites", "★ Favorites");
+    add("@mostplayed", "Most played");
     add("@recent", "Recently played");
     CATEGORIES.forEach(function (c, i) {
       const first = CATEGORIES.findIndex(function (o) { return o.label === c.label; }) === i;
@@ -400,29 +413,34 @@
     categorySelect.value = state.category;
   }
 
-  // Searches the full catalog and always puts saved favorites first.
+  function getMostPlayedGames() {
+    return state.catalog.filter(function (game) {
+      return favorites.indexOf(game.slug) === -1 && getGamePlayTime(game.slug) > 0;
+    }).sort(function (a, b) {
+      return getGamePlayTime(b.slug) - getGamePlayTime(a.slug);
+    }).slice(0, 8);
+  }
+
   function visibleGames() {
     const query = normalize(state.search);
     let list = state.catalog;
-    if (state.category === "@favorites" || state.category === "@recent") {
-      const slugs = state.category === "@recent" ? recent : favorites;
-      list = slugs.map(function (slug) {
-        return state.catalog.find(function (game) { return game.slug === slug; });
-      }).filter(Boolean);
+    if (state.category === "@favorites" || state.category === "@recent" || state.category === "@mostplayed") {
+      const slugs = state.category === "@favorites" ? favorites : state.category === "@recent" ? recent : getMostPlayedGames().map(function (game) { return game.slug; });
+      list = slugs.map(function (slug) { return state.catalog.find(function (game) { return game.slug === slug; }); }).filter(Boolean);
     }
-    return list.filter(function (game) {
+    list = list.filter(function (game) {
       const categories = getCategories(game);
-      if (state.category && state.category[0] !== "@" && !categories.some(function (c) {
-        return normalize(c.key) === state.category;
-      })) return false;
+      if (state.category && state.category[0] !== "@" && !categories.some(function (c) { return normalize(c.key) === state.category; })) return false;
       return !query || normalize([game.name].concat(categories.map(function (c) { return c.label; }), game.tags || []).join(" ")).indexOf(query) !== -1;
-    }).sort(function (a, b) {
-      const aFavorite = favorites.indexOf(a.slug);
-      const bFavorite = favorites.indexOf(b.slug);
-      if (aFavorite === -1 && bFavorite === -1) return 0;
-      if (aFavorite === -1) return 1;
-      if (bFavorite === -1) return -1;
-      return aFavorite - bFavorite;
+    });
+    if (!state.search && !state.category) {
+      const pinned = new Set(favorites.concat(getMostPlayedGames().map(function (game) { return game.slug; })));
+      list = list.filter(function (game) { return !pinned.has(game.slug); });
+    }
+    return list.sort(function (a, b) {
+      const af = favorites.indexOf(a.slug), bf = favorites.indexOf(b.slug);
+      if (af !== -1 || bf !== -1) return af === -1 ? 1 : bf === -1 ? -1 : af - bf;
+      return getGamePlayTime(b.slug) - getGamePlayTime(a.slug);
     });
   }
 
@@ -530,8 +548,19 @@
     else status.textContent = state.category === "@favorites" ? "Tap ☆ on a game to save it here." : "No games match that search.";
   }
 
+  function renderShelves() {
+    const home = !state.search && !state.category;
+    const favoriteGames = favorites.map(function (slug) { return state.catalog.find(function (game) { return game.slug === slug; }); }).filter(Boolean).slice(0, 8);
+    const playedGames = getMostPlayedGames();
+    favoritesShelf.hidden = !home || !favoriteGames.length;
+    mostPlayedShelf.hidden = !home || !playedGames.length;
+    favoritesGrid.replaceChildren.apply(favoritesGrid, favoriteGames.map(function (game) { return makeCard(game, true); }));
+    mostPlayedGrid.replaceChildren.apply(mostPlayedGrid, playedGames.map(function (game) { return makeCard(game, true); }));
+  }
+
   function render() {
-    renderFeatured();
+    renderFeatured(true);
+    renderShelves();
     const games = visibleGames();
     state.shown = Math.min(Math.max(PAGE_SIZE, state.shown), games.length);
     grid.replaceChildren.apply(grid, games.slice(0, state.shown).map(function (game) { return makeCard(game, false); }));

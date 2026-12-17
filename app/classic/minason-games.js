@@ -243,9 +243,14 @@
         '<div class="mw-games-frame-wrap">' +
           '<iframe class="mw-games-frame" title="Game player" allow="autoplay; fullscreen; gamepad" allowfullscreen="allowfullscreen" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
           '<div class="mw-games-loading" role="status" aria-live="polite">' +
-            '<span class="mw-games-loading-spinner" aria-hidden="true"></span>' +
+            '<div class="mw-games-loader-art" aria-hidden="true"><span class="mw-games-loader-orbit mw-games-loader-orbit-a"></span><span class="mw-games-loader-orbit mw-games-loader-orbit-b"></span><span class="mw-games-loader-core">🎮</span><span class="mw-games-loader-spark mw-games-loader-spark-a"></span><span class="mw-games-loader-spark mw-games-loader-spark-b"></span></div>' +
+            '<div class="mw-games-loader-kicker">MINASON PLAY <span>•</span> GAME LAUNCHER</div>' +
             '<strong class="mw-games-loading-title">Loading game</strong>' +
-            '<span class="mw-games-loading-detail">Preparing your game…</span>' +
+            '<span class="mw-games-loading-detail">Getting everything ready for you.</span>' +
+            '<div class="mw-games-loader-progress-head"><span class="mw-games-loader-phase">CONNECTING</span><span class="mw-games-loader-count">01 / 03</span></div>' +
+            '<div class="mw-games-loader-track"><span class="mw-games-loader-fill"></span></div>' +
+            '<div class="mw-games-loader-steps"><span data-load-step="1">Connect</span><span data-load-step="2">Prepare</span><span data-load-step="3">Launch</span></div>' +
+            '<div class="mw-games-loader-tip">TIP <span class="mw-games-loader-tip-text">Your game progress stays saved on this device.</span></div>' +
             '<button class="mw-games-retry" type="button" data-action="retry" hidden="hidden">Try again</button>' +
           '</div>' +
         '</div>' +
@@ -282,9 +287,13 @@
   const currentTitle = panel.querySelector(".mw-games-current-title");
   const playerFullscreenTarget = playerView;
   const loadingScreen = panel.querySelector(".mw-games-loading");
-  const loadingSpinner = panel.querySelector(".mw-games-loading-spinner");
   const loadingTitle = panel.querySelector(".mw-games-loading-title");
   const loadingDetail = panel.querySelector(".mw-games-loading-detail");
+  const loadingPhase = panel.querySelector(".mw-games-loader-phase");
+  const loadingCount = panel.querySelector(".mw-games-loader-count");
+  const loadingFill = panel.querySelector(".mw-games-loader-fill");
+  const loadingSteps = Array.from(panel.querySelectorAll("[data-load-step]"));
+  const loadingTip = panel.querySelector(".mw-games-loader-tip-text");
   const retryButton = panel.querySelector(".mw-games-retry");
   const fullscreenButton = panel.querySelector(".mw-games-fullscreen");
   let lastSelectedGame = null;
@@ -333,20 +342,44 @@
     if (activePlaySession) activePlaySession.lastTick = Date.now();
   });
 
-  function showGameLoading(title, detail) {
-    loadingScreen.classList.remove("is-error");
-    loadingSpinner.hidden = false;
-    retryButton.hidden = true;
+  const LOADING_TIPS = [
+    "Your game progress stays saved on this device.",
+    "Use fullscreen for a bigger, cleaner view.",
+    "Your playtime is tracked automatically."
+  ];
+
+  function setLoadingStage(stage, title, detail, progress) {
+    const labels = ["CONNECTING", "PREPARING", "LAUNCHING"];
     loadingTitle.textContent = title;
     loadingDetail.textContent = detail;
+    loadingPhase.textContent = labels[stage - 1] || "LOADING";
+    loadingCount.textContent = "0" + stage + " / 03";
+    loadingFill.style.width = progress === null ? "48%" : Math.max(8, Math.min(96, progress)) + "%";
+    loadingFill.classList.toggle("is-indeterminate", stage === 2 && progress === null);
+    loadingSteps.forEach(function (step) {
+      const number = Number(step.getAttribute("data-load-step"));
+      step.classList.toggle("is-complete", number < stage);
+      step.classList.toggle("is-active", number === stage);
+    });
+    loadingTip.textContent = LOADING_TIPS[(stage - 1) % LOADING_TIPS.length];
+  }
+
+  function showGameLoading(title, detail) {
+    loadingScreen.classList.remove("is-error");
+    retryButton.hidden = true;
+    setLoadingStage(1, title, detail, 12);
     loadingScreen.hidden = false;
   }
 
   function showGameError() {
     loadingScreen.classList.add("is-error");
-    loadingSpinner.hidden = true;
+    loadingPhase.textContent = "NEEDS ATTENTION";
+    loadingCount.textContent = "—";
+    loadingFill.style.width = "100%";
+    loadingFill.classList.remove("is-indeterminate");
+    loadingSteps.forEach(function (step) { step.classList.remove("is-active"); });
     loadingTitle.textContent = "This game couldn’t load";
-    loadingDetail.textContent = "Check your connection and try again, or choose another game.";
+    loadingDetail.textContent = "The game didn’t finish loading. Check your connection and try again.";
     retryButton.hidden = false;
     loadingScreen.hidden = false;
   }
@@ -684,7 +717,33 @@
       const finalUrl = new URL(response.url || contentUrl.href);
       if (finalUrl.origin !== contentUrl.origin) throw new Error("Unexpected game redirect");
 
-      let html = await response.text();
+      setLoadingStage(2, "Preparing " + String(game.name || "game"), "Downloading the game page and checking its content.", null);
+      let html;
+      const contentLength = Number(response.headers.get("content-length"));
+      if (response.body && response.body.getReader && typeof TextDecoder !== "undefined") {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let loadedBytes = 0;
+        let output = "";
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          if (requestToken !== gameLoadToken) {
+            try { await reader.cancel(); } catch (error) {}
+            return;
+          }
+          loadedBytes += part.value.byteLength;
+          output += decoder.decode(part.value, { stream: true });
+          if (contentLength > 0) {
+            const percent = Math.min(72, 24 + Math.round((loadedBytes / contentLength) * 48));
+            setLoadingStage(2, "Preparing " + String(game.name || "game"), "Downloading game page · " + Math.min(100, Math.round(loadedBytes / contentLength * 100)) + "%", percent);
+          }
+        }
+        html = output + decoder.decode();
+      } else {
+        html = await response.text();
+        setLoadingStage(2, "Preparing " + String(game.name || "game"), "Game page downloaded. Setting up the launch.", 70);
+      }
       if (!/<(?:!doctype\s+html|html\b|head\b|body\b)/i.test(html.slice(0, 5000))) {
         throw new Error("The source did not return an HTML game page");
       }
@@ -702,9 +761,16 @@
       }
 
       if (requestToken !== gameLoadToken) return;
-      showGameLoading("Starting " + String(game.name || "game") + "…", "Finishing setup and opening the game.");
+      setLoadingStage(3, "Starting " + String(game.name || "game") + "…", "Loading the game window and initializing its controls.", 88);
       frame.addEventListener("load", function () {
         if (requestToken !== gameLoadToken) return;
+        loadingSteps.forEach(function (step) {
+          step.classList.remove("is-active");
+          step.classList.add("is-complete");
+        });
+        loadingFill.style.width = "100%";
+        loadingCount.textContent = "03 / 03";
+        loadingPhase.textContent = "READY";
         loadingScreen.hidden = true;
         loadingScreen.classList.remove("is-error");
         startPlaySession(game.slug);

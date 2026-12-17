@@ -18,7 +18,6 @@ const safeCategories = new Set([
   "simulator", "educational", "education", "kids", "music", "drawing",
   "cooking", "board", "logic", "match3", "idle", "clicker", "hypercasual"
 ]);
-const blockedText = /\b(shoot|shooter|shooting|gun|guns|weapon|weapons|war|battle|combat|fight|fighter|fighting|horror|terror|murder|casino|gambling|betting|poker|roulette|blackjack|slots|drug|drugs)\b/i;
 
 function normalize(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -33,8 +32,7 @@ function isSuitableGame(game) {
   const metadata = categories.concat(genres).map(normalize);
   const allMetadata = metadata.concat(tags.map(normalize));
   if (!allMetadata.some(key => safeCategories.has(key))) return false;
-  if (allMetadata.some(key => /action|adventure|combat|shoot|weapon|war|battle|casino|gambl|horror|fight/.test(key))) return false;
-  return !blockedText.test([game.name, game.description].concat(categories, genres, tags).join(" "));
+  return true;
 }
 
 function git(args) {

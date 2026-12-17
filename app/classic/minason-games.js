@@ -615,7 +615,7 @@
 
   function renderShelves() {
     const home = !state.search && !state.category;
-    const favoriteGames = favorites.map(function (slug) { return state.catalog.find(function (game) { return game.slug === slug; }); }).filter(Boolean).slice(0, 8);
+    const favoriteGames = favorites.map(function (slug) { return state.catalog.find(function (game) { return game.slug === slug; }); }).filter(Boolean);
     const playedGames = getMostPlayedGames();
     favoritesShelf.hidden = !home || !favoriteGames.length;
     mostPlayedShelf.hidden = !home || !playedGames.length;
@@ -656,7 +656,7 @@
     loadOfflineCatalog();
   });
 
-  window.setInterval(renderFeatured, 60000);
+  window.setInterval(function () { renderFeatured(); }, 60000);
 
   function saveShim(slug) {
     const data = JSON.stringify(readStore("mw-save:" + slug, {})).replace(/</g, "\\u003c");

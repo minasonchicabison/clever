@@ -17,6 +17,12 @@
 
   const PAGE_SIZE = 60;
   const LOCAL_GAMES = [];
+  const FEATURED_ROTATION = [
+    ["1-12", "geometry-dash", "1v1-lol", "among-us"],
+    ["slope-3", "subway-surfers-san-francisco", "retro-bowl", "moto-x3m"],
+    ["bloons-td-5", "drift-hunters-pro", "temple-run-2", "friday-night-funkin"],
+    ["bad-ice-cream-3", "polytrack", "basketball-stars", "cut-the-rope-2"]
+  ];
   const CATEGORIES = [
     { key: "casual", label: "Casual" },
     { key: "puzzle", label: "Puzzle" },
@@ -129,6 +135,7 @@
   }
   let favorites = [].concat(readStore("mw-games-favorites", []));
   let recent = [].concat(readStore("mw-games-recent", []));
+  let gameStats = readStore("mw-games-playtime", {});
   let saveSlug = "";
 
   let offlineCatalogPromise = null;
@@ -210,10 +217,13 @@
           '</select>' +
           '<button class="mw-games-random" type="button">🎲 Surprise me</button>' +
         '</div>' +
+        '<section class="mw-games-featured" aria-label="Featured games">' +
+          '<div class="mw-games-featured-heading"><div><span>DISCOVER</span><strong>Featured games</strong></div><span class="mw-games-featured-caption">Refreshes every hour</span></div>' +
+          '<div class="mw-games-featured-grid" role="list"></div>' +
+        '</section>' +
         '<div class="mw-games-status" role="status" aria-live="polite">Loading games...</div>' +
         '<div class="mw-games-grid" role="list"></div>' +
-        '<button class="mw-games-more" type="button" data-action="more">Show more games</button>' +
-        '<div class="mw-games-note">Favorites and saves stay on this device.</div>' +
+        '<div class="mw-games-note">Favorites and game saves stay on this device.</div>' +
       '</section>' +
       '<section class="mw-games-player" hidden="hidden">' +
         '<div class="mw-games-player-head">' +
@@ -239,6 +249,7 @@
   style.textContent += "\n    #mw-games-toggle.mw-games-floating { position: fixed !important; top: max(12px, env(safe-area-inset-top)) !important; right: max(12px, env(safe-area-inset-right)) !important; z-index: 2147483647 !important; margin: 0 !important; }\n    #mw-games-toggle.mw-games-toolbar-fallback { align-self: flex-end; margin: 0 10px 8px auto !important; }\n  ";
   style.textContent += ".mw-game-item{position:relative;display:flex;min-width:0}.mw-game-star{position:absolute;top:7px;right:7px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#ffd766;font-size:18px;cursor:pointer}.mw-game-cover{position:relative}.mw-game-cover img{position:absolute;inset:0}.mw-game-placeholder{font-weight:800}.mw-games-random{flex:0 0 auto;height:40px;padding:0 13px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font:700 11px var(--mw-font,system-ui,sans-serif);cursor:pointer}@media (max-width:420px){.mw-games-random{flex-basis:36px;height:36px}.mw-games-search{flex:0 0 40px}}";
   style.textContent += "\n    .mw-games-header { padding: 15px 18px 10px; }\n    .mw-games-brand h2 { font-size: 22px; }\n    .mw-games-browser { padding: 10px 15px 8px; }\n    .mw-games-tools { gap: 8px; margin-bottom: 8px; }\n    .mw-games-search, .mw-games-category { height: 36px; }\n    .mw-games-status { min-height: 17px; margin-bottom: 5px; }\n    .mw-games-grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 11px; padding: 3px 4px 12px; }\n    .mw-game-card { min-height: 184px; }\n    .mw-game-cover { aspect-ratio: 16 / 10; }\n    .mw-game-meta { gap: 4px; padding: 8px 10px 9px; }\n    .mw-game-name { font-size: 11px; }\n    .mw-game-category { font-size: 9px; }\n    .mw-games-more { margin: 6px auto 5px; padding: 8px 15px !important; }\n    .mw-games-note { font-size: 8px; }\n    .mw-game-cover-icon { position: absolute; top: 7px; left: 7px; z-index: 2; display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; background: rgba(8,9,18,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 16px; line-height: 1; pointer-events: none; }\n    @media (min-width: 701px) and (max-height: 800px) {\n      #mw-games-panel { padding: 6px !important; }\n      .mw-games-shell { border-radius: 15px; }\n      .mw-games-header { padding: 9px 14px 7px; }\n      .mw-games-brand h2 { margin: 3px 0 1px; font-size: 19px; }\n      .mw-games-brand p { font-size: 10px; }\n      .mw-games-browser { padding: 7px 12px 6px; }\n      .mw-games-tools { margin-bottom: 5px; }\n      .mw-games-search, .mw-games-category { height: 33px; }\n      .mw-games-status { min-height: 15px; margin: 0 2px 4px; }\n      .mw-games-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px 3px 9px; }\n      .mw-game-card { min-height: 154px; }\n      .mw-game-cover { aspect-ratio: 16 / 9; }\n      .mw-game-meta { gap: 3px; padding: 6px 8px 7px; }\n      .mw-game-name { font-size: 10px; line-height: 1.25; }\n      .mw-game-category { font-size: 8px; }\n      .mw-games-more { margin: 4px auto 3px; padding: 7px 13px !important; font-size: 10px !important; }\n      .mw-games-note { font-size: 8px; }\n    }\n  ";
+  style.textContent += ".mw-games-featured{flex:0 0 auto;margin:0 2px 5px}.mw-games-featured[hidden]{display:none!important}.mw-games-featured-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 5px}.mw-games-featured-heading div{display:flex;align-items:baseline;gap:8px}.mw-games-featured-heading div span{color:var(--mw-accent,#a99cff);font-size:8px;font-weight:850;letter-spacing:.16em}.mw-games-featured-heading strong{color:#fff;font-size:12px;font-weight:800}.mw-games-featured-caption{color:rgba(225,224,243,.42);font-size:9px}.mw-games-featured-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(145px,1fr);gap:9px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}.mw-game-card-featured{min-height:112px!important;max-height:126px}.mw-game-card-featured .mw-game-cover{aspect-ratio:16/9}.mw-game-card-featured .mw-game-meta{gap:3px;padding:6px 8px}.mw-game-card-featured .mw-game-name{font-size:10px}.mw-game-card-featured .mw-game-category{display:none}.mw-game-playtime{color:rgba(220,219,239,.52);font-size:8px;font-weight:650}.mw-game-cover{position:relative}.mw-game-cover img{position:absolute;inset:0}.mw-game-cover.is-placeholder .mw-game-cover-icon{top:50%;left:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:14px;font-size:22px}.mw-game-cover.has-image .mw-game-cover-icon{top:7px;left:7px}.mw-game-item-featured .mw-game-star{top:5px;right:5px;width:27px;height:27px;font-size:15px}@media(max-width:700px){.mw-games-featured-grid{grid-auto-columns:minmax(132px,1fr)}.mw-games-featured-heading strong{font-size:11px}}@media(min-width:701px) and (max-height:800px){.mw-games-featured{margin-bottom:3px}.mw-games-featured-heading{margin-bottom:3px}.mw-games-featured-grid{grid-auto-columns:minmax(125px,1fr);gap:7px;padding-bottom:4px}.mw-game-card-featured{min-height:96px!important;max-height:108px}.mw-game-card-featured .mw-game-meta{padding:5px 7px}.mw-game-playtime{font-size:7px}}";
   const pageBodyHost = document.body || document.querySelector("body") || document.documentElement;
   const pageHeadHost = document.head || document.querySelector("head") || pageBodyHost;
   if (pageHeadHost) pageHeadHost.appendChild(style);
@@ -250,8 +261,9 @@
   const searchInput = panel.querySelector(".mw-games-search");
   const categorySelect = panel.querySelector(".mw-games-category");
   const grid = panel.querySelector(".mw-games-grid");
+  const featuredGrid = panel.querySelector(".mw-games-featured-grid");
+  const featuredSection = panel.querySelector(".mw-games-featured");
   const status = panel.querySelector(".mw-games-status");
-  const moreButton = panel.querySelector(".mw-games-more");
   const frame = panel.querySelector(".mw-games-frame");
   const currentTitle = panel.querySelector(".mw-games-current-title");
   const playerFullscreenTarget = playerView;
@@ -262,6 +274,50 @@
   const retryButton = panel.querySelector(".mw-games-retry");
   const fullscreenButton = panel.querySelector(".mw-games-fullscreen");
   let lastSelectedGame = null;
+  let featuredHour = -1;
+  let playSessionTimer = null;
+  let activePlaySession = null;
+
+  function getGamePlayTime(slug) {
+    return Math.max(0, Math.floor(Number(gameStats[slug]) || 0));
+  }
+
+  function formatPlayTime(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (total < 60) return total + "s played";
+    if (total < 3600) return Math.floor(total / 60) + "m played";
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    return hours + "h" + (minutes ? " " + minutes + "m" : "") + " played";
+  }
+
+  function stopPlaySession() {
+    if (playSessionTimer !== null) window.clearInterval(playSessionTimer);
+    playSessionTimer = null;
+    activePlaySession = null;
+  }
+
+  function startPlaySession(slug) {
+    stopPlaySession();
+    activePlaySession = { slug: slug, lastTick: Date.now() };
+    playSessionTimer = window.setInterval(function () {
+      if (!activePlaySession) return;
+      const now = Date.now();
+      if (document.visibilityState === "hidden" || !panel.classList.contains("is-open") || playerView.hidden) {
+        activePlaySession.lastTick = now;
+        return;
+      }
+      const elapsed = Math.floor((now - activePlaySession.lastTick) / 1000);
+      if (elapsed < 1) return;
+      activePlaySession.lastTick += elapsed * 1000;
+      gameStats[slug] = getGamePlayTime(slug) + elapsed;
+      writeStore("mw-games-playtime", gameStats);
+    }, 1000);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (activePlaySession) activePlaySession.lastTick = Date.now();
+  });
 
   function showGameLoading(title, detail) {
     loadingScreen.classList.remove("is-error");
@@ -342,7 +398,7 @@
     categorySelect.value = state.category;
   }
 
-  // Searches the whole catalog, not only the cards already drawn.
+  // Searches the full catalog and always puts saved favorites first.
   function visibleGames() {
     const query = normalize(state.search);
     let list = state.catalog;
@@ -358,44 +414,58 @@
         return normalize(c.key) === state.category;
       })) return false;
       return !query || normalize([game.name].concat(categories.map(function (c) { return c.label; }), game.tags || []).join(" ")).indexOf(query) !== -1;
+    }).sort(function (a, b) {
+      const aFavorite = favorites.indexOf(a.slug);
+      const bFavorite = favorites.indexOf(b.slug);
+      if (aFavorite === -1 && bFavorite === -1) return 0;
+      if (aFavorite === -1) return 1;
+      if (bFavorite === -1) return -1;
+      return aFavorite - bFavorite;
     });
   }
 
   function makeCover(game) {
     const cover = createHtmlElement("span");
-    cover.className = "mw-game-cover";
-    const name = String(game.name || "?");
-    let hue = 0;
-    for (let i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
-    cover.style.background = "linear-gradient(135deg, hsl(" + hue + ",65%,48%), hsl(" + ((hue + 50) % 360) + ",60%,24%))";
-    const letters = createHtmlElement("span");
-    letters.className = "mw-game-placeholder";
-    letters.textContent = name.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
-    cover.appendChild(letters);
+    const category = getCategories(game)[0];
+    const key = category ? normalize(category.key) : "arcade";
+    const categoryHues = {
+      casual: 275, puzzle: 320, racing: 24, sports: 145, arcade: 215,
+      simulation: 185, simulator: 185, educational: 48, education: 48,
+      kids: 340, music: 292, drawing: 15, cooking: 35, board: 135,
+      logic: 200, match3: 330, idle: 265, clicker: 230, hypercasual: 255
+    };
+    const hue = categoryHues[key] === undefined ? 215 : categoryHues[key];
+    cover.className = "mw-game-cover is-placeholder";
+    cover.style.background = "linear-gradient(135deg, hsl(" + hue + ",62%,36%), hsl(" + ((hue + 34) % 360) + ",58%,17%))";
     const categoryIcon = createHtmlElement("span");
     categoryIcon.className = "mw-game-cover-icon";
     categoryIcon.textContent = getCategoryIcon(game);
     cover.appendChild(categoryIcon);
     const image = game.thumbnail ? trustedImageUrl(game.thumbnail) : "";
     if (image) {
+      cover.classList.remove("is-placeholder");
+      cover.classList.add("has-image");
       const img = createHtmlElement("img");
       img.alt = "";
       img.loading = "lazy";
-      img.addEventListener("load", function () { letters.remove(); });
-      img.addEventListener("error", function () { img.remove(); });
+      img.addEventListener("error", function () {
+        img.remove();
+        cover.classList.remove("has-image");
+        cover.classList.add("is-placeholder");
+      });
       img.src = image;
       cover.appendChild(img);
     }
     return cover;
   }
 
-  function makeCard(game) {
+  function makeCard(game, featured) {
     const item = createHtmlElement("div");
-    item.className = "mw-game-item";
+    item.className = featured ? "mw-game-item mw-game-item-featured" : "mw-game-item";
     item.setAttribute("role", "listitem");
     const card = createHtmlElement("button");
     card.type = "button";
-    card.className = "mw-game-card";
+    card.className = featured ? "mw-game-card mw-game-card-featured" : "mw-game-card";
     const meta = createHtmlElement("span");
     meta.className = "mw-game-meta";
     const name = createHtmlElement("span");
@@ -403,9 +473,13 @@
     name.textContent = String(game.name || "Untitled game");
     const category = createHtmlElement("span");
     category.className = "mw-game-category";
-    category.textContent = getCategoryIcon(game) + " " + (getCategories(game)[0]?.label || "Game");
+    category.textContent = getCategories(game)[0]?.label || "Game";
+    const playtime = createHtmlElement("span");
+    playtime.className = "mw-game-playtime";
+    playtime.textContent = formatPlayTime(getGamePlayTime(game.slug));
     meta.appendChild(name);
     meta.appendChild(category);
+    meta.appendChild(playtime);
     card.appendChild(makeCover(game));
     card.appendChild(meta);
     card.addEventListener("click", function () { playGame(game); });
@@ -419,12 +493,14 @@
       star.setAttribute("aria-pressed", String(on));
       star.setAttribute("aria-label", (on ? "Remove from favorites: " : "Add to favorites: ") + game.name);
     }
-    star.addEventListener("click", function () {
+    star.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
       favorites = favorites.indexOf(game.slug) === -1
         ? [game.slug].concat(favorites)
         : favorites.filter(function (slug) { return slug !== game.slug; });
       writeStore("mw-games-favorites", favorites);
-      if (state.category === "@favorites") render(); else paint();
+      render();
     });
     paint();
     item.appendChild(card);
@@ -432,16 +508,51 @@
     return item;
   }
 
-  function render() {
-    const games = visibleGames();
-    grid.replaceChildren.apply(grid, games.slice(0, state.shown).map(makeCard));
+  function renderFeatured(force) {
+    const hour = Math.floor(Date.now() / 3600000);
+    if (!force && hour === featuredHour) return;
+    featuredHour = hour;
+    const slugs = FEATURED_ROTATION[((hour % FEATURED_ROTATION.length) + FEATURED_ROTATION.length) % FEATURED_ROTATION.length];
+    const featured = slugs.map(function (slug) {
+      return state.catalog.find(function (game) { return game.slug === slug; });
+    }).filter(Boolean);
+    featuredGrid.replaceChildren.apply(featuredGrid, featured.map(function (game) { return makeCard(game, true); }));
+    featuredSection.hidden = !featured.length;
+  }
+
+  function updateStatus(games) {
     if (!state.catalogLoaded) status.textContent = "Loading games...";
     else if (state.error || state.catalogError) status.textContent = state.error || state.catalogError;
-    else if (games.length) status.textContent = games.length + (games.length === 1 ? " game" : " games");
+    else if (games.length) status.textContent = games.length + (games.length === 1 ? " game" : " games") + (favorites.length ? " · Favorites first" : "");
     else status.textContent = state.category === "@favorites" ? "Tap ☆ on a game to save it here." : "No games match that search.";
-    moreButton.hidden = !state.catalogError && games.length <= state.shown;
-    moreButton.textContent = state.catalogError ? "Try again" : "Show more games";
   }
+
+  function render() {
+    renderFeatured();
+    const games = visibleGames();
+    state.shown = Math.min(Math.max(PAGE_SIZE, state.shown), games.length);
+    grid.replaceChildren.apply(grid, games.slice(0, state.shown).map(function (game) { return makeCard(game, false); }));
+    updateStatus(games);
+  }
+
+  function appendNextGames() {
+    if (!state.catalogLoaded || state.catalogError) return;
+    const games = visibleGames();
+    if (state.shown >= games.length) return;
+    const next = games.slice(state.shown, state.shown + PAGE_SIZE);
+    if (!next.length) return;
+    const fragment = document.createDocumentFragment();
+    next.forEach(function (game) { fragment.appendChild(makeCard(game, false)); });
+    grid.appendChild(fragment);
+    state.shown += next.length;
+    updateStatus(games);
+  }
+
+  grid.addEventListener("scroll", function () {
+    if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 420) appendNextGames();
+  }, { passive: true });
+
+  window.setInterval(renderFeatured, 60000);
 
   function saveShim(slug) {
     const data = JSON.stringify(readStore("mw-save:" + slug, {})).replace(/</g, "\\u003c");
@@ -557,6 +668,7 @@
         if (requestToken !== gameLoadToken) return;
         loadingScreen.hidden = true;
         loadingScreen.classList.remove("is-error");
+        startPlaySession(game.slug);
       }, { once: true });
       saveSlug = game.slug;
       recent = [game.slug].concat(recent.filter(function (slug) { return slug !== game.slug; })).slice(0, 24);
@@ -570,6 +682,7 @@
     }
   }
   function backToCatalog() {
+    stopPlaySession();
     gameLoadToken++;
     saveSlug = "";
     frame.srcdoc = "";
@@ -579,7 +692,7 @@
     loadingScreen.classList.remove("is-error");
     playerView.hidden = true;
     browserView.hidden = false;
-    if (state.category === "@recent") render();
+    render();
   }
 
   function closePanel() {
@@ -614,16 +727,7 @@
   retryButton.addEventListener("click", function () {
     if (lastSelectedGame) playGame(lastSelectedGame);
   });
-  moreButton.addEventListener("click", function () {
-    if (state.catalogError) {
-      state.catalogError = "";
-      state.catalogLoaded = false;
-      loadOfflineCatalog();
-    } else {
-      state.shown += PAGE_SIZE;
-    }
-    render();
-  });
+
   panel.querySelector(".mw-games-random").addEventListener("click", function () {
     const games = visibleGames();
     if (games.length) playGame(games[Math.floor(Math.random() * games.length)]);
@@ -631,11 +735,13 @@
   searchInput.addEventListener("input", function () {
     state.search = searchInput.value;
     state.shown = PAGE_SIZE;
+    grid.scrollTop = 0;
     render();
   });
   categorySelect.addEventListener("change", function () {
     state.category = categorySelect.value;
     state.shown = PAGE_SIZE;
+    grid.scrollTop = 0;
     render();
   });
   function bindToggle(button) {

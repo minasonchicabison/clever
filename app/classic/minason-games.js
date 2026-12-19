@@ -43,7 +43,18 @@
     { key: "match3", label: "Match 3" },
     { key: "idle", label: "Idle" },
     { key: "clicker", label: "Clicker" },
-    { key: "hypercasual", label: "Casual" }
+    { key: "hypercasual", label: "Casual" },
+    { key: "adventure", label: "Adventure" },
+    { key: "action", label: "Action" },
+    { key: "strategy", label: "Strategy" },
+    { key: "memory", label: "Memory" },
+    { key: "word", label: "Word" },
+    { key: "math", label: "Math" },
+    { key: "card", label: "Card" },
+    { key: "platformer", label: "Platformer" },
+    { key: "multiplayer", label: "Multiplayer" },
+    { key: "trivia", label: "Trivia" },
+    { key: "skill", label: "Skill" }
   ];
 
   function normalize(value) {
@@ -108,6 +119,7 @@
   function trustedImageUrl(value) {
     try {
       const url = new URL(value, window.location.href);
+      if (url.protocol === "blob:") return url.href;
       return url.origin === window.location.origin ? url.href : "";
     } catch (error) {
       return "";
@@ -139,8 +151,171 @@
   let saveSlug = "";
 
   let offlineCatalogPromise = null;
+  let luminCatalogPromise = null;
+  let luminScriptPromise = null;
+  let luminInitPromise = null;
+  let luminLoading = false;
+  const luminImageCache = new Map();
+  const LUMIN_SCRIPT_URL = "https://cdn.jsdelivr.net/gh/luminsdk/script@latest/lumin.min.js";
+  const LUMIN_PAGE_SIZE = 96;
+
+  function loadLuminSDK() {
+    if (window.Lumin && typeof window.Lumin.getGames === "function") {
+      return Promise.resolve(window.Lumin);
+    }
+    if (luminScriptPromise) return luminScriptPromise;
+
+    luminScriptPromise = new Promise(function (resolve, reject) {
+      const script = createHtmlElement("script");
+      const timeout = window.setTimeout(function () {
+        reject(new Error("LuminSDK script timed out"));
+      }, 20000);
+      script.async = true;
+      script.src = LUMIN_SCRIPT_URL;
+      script.onload = function () {
+        window.clearTimeout(timeout);
+        if (window.Lumin && typeof window.Lumin.getGames === "function") {
+          resolve(window.Lumin);
+        } else {
+          reject(new Error("LuminSDK did not initialize"));
+        }
+      };
+      script.onerror = function () {
+        window.clearTimeout(timeout);
+        reject(new Error("LuminSDK could not be downloaded"));
+      };
+      (document.head || document.documentElement).appendChild(script);
+    }).catch(function (error) {
+      luminScriptPromise = null;
+      throw error;
+    });
+
+    return luminScriptPromise;
+  }
+
+  async function ensureLuminReady() {
+    const sdk = await loadLuminSDK();
+    if (!luminInitPromise) {
+      luminInitPromise = Promise.resolve(sdk.init({ headless: true })).then(function () {
+        return sdk;
+      }).catch(function (error) {
+        luminInitPromise = null;
+        throw error;
+      });
+    }
+    return luminInitPromise;
+  }
+
+  function mergeLuminGames(games) {
+    if (!Array.isArray(games) || !games.length) return 0;
+
+    const knownNames = new Set(state.catalog.map(function (game) { return normalize(game.name); }));
+    const knownIds = new Set(state.catalog.filter(function (game) {
+      return game.sourceType === "lumin";
+    }).map(function (game) { return String(game.sdkId); }));
+    let added = 0;
+
+    games.forEach(function (entry) {
+      if (!entry || entry.id == null || !entry.name) return;
+      const sdkId = String(entry.id);
+      const name = String(entry.name).trim();
+      const nameKey = normalize(name);
+      if (!sdkId || !nameKey || knownIds.has(sdkId) || knownNames.has(nameKey)) return;
+
+      const category = String(entry.category || "").trim();
+      const slugPart = sdkId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (!slugPart) return;
+
+      const game = {
+        slug: "lumin-" + slugPart,
+        name: name,
+        categories: category ? [category] : [],
+        genres: category ? [category] : [],
+        tags: [],
+        thumbnail: "",
+        image_token: typeof entry.image_token === "string" ? entry.image_token : "",
+        sourceType: "lumin",
+        sdkId: sdkId
+      };
+
+      if (!isSuitableGame(game)) return;
+      if (state.catalog.some(function (existing) { return existing.slug === game.slug; })) return;
+
+      state.catalog.push(game);
+      knownIds.add(sdkId);
+      knownNames.add(nameKey);
+      added++;
+    });
+
+    return added;
+  }
+
+  async function loadLuminCatalog() {
+    if (luminCatalogPromise) return luminCatalogPromise;
+
+    luminLoading = true;
+    luminCatalogPromise = (async function () {
+      const sdk = await ensureLuminReady();
+      const firstPage = await sdk.getGames({ page: 1, limit: LUMIN_PAGE_SIZE });
+      if (!firstPage || !Array.isArray(firstPage.games)) {
+        throw new Error("LuminSDK returned an invalid game catalog");
+      }
+
+      mergeLuminGames(firstPage.games);
+      const totalPages = Math.max(1, Math.min(60, Number(firstPage.pages) || 1));
+
+      for (let start = 2; start <= totalPages; start += 3) {
+        const end = Math.min(totalPages, start + 2);
+        const batch = await Promise.all(Array.from({ length: end - start + 1 }, function (_, index) {
+          return sdk.getGames({ page: start + index, limit: LUMIN_PAGE_SIZE });
+        }));
+        batch.forEach(function (result) {
+          if (result && Array.isArray(result.games)) mergeLuminGames(result.games);
+        });
+      }
+
+      state.catalogLoaded = true;
+      state.catalogError = "";
+      luminLoading = false;
+      fillCategories();
+      render();
+      return state.catalog.length;
+    })().catch(function () {
+      luminLoading = false;
+      state.catalogLoaded = true;
+      if (!state.catalog.length) {
+        state.catalogError = "Games couldn't connect. Check your connection and try again.";
+      }
+      render();
+      luminCatalogPromise = null;
+      return 0;
+    });
+
+    return luminCatalogPromise;
+  }
+
+  function resolveLuminImage(game) {
+    const token = String(game && game.image_token || "");
+    if (!token || !window.Lumin || typeof window.Lumin.getImageUrl !== "function") {
+      return Promise.resolve("");
+    }
+    if (game.thumbnail) return Promise.resolve(game.thumbnail);
+    if (!luminImageCache.has(token)) {
+      const pending = window.Lumin.getImageUrl(token).then(function (url) {
+        return typeof url === "string" ? url : "";
+      }).catch(function () {
+        return "";
+      });
+      luminImageCache.set(token, pending);
+    }
+    return luminImageCache.get(token).then(function (url) {
+      if (url) game.thumbnail = url;
+      return url;
+    });
+  }
 
   async function loadOfflineCatalog() {
+    loadLuminCatalog();
     if (offlineCatalogPromise) return offlineCatalogPromise;
 
     offlineCatalogPromise = (async function () {
@@ -184,7 +359,9 @@
         render();
       } catch (error) {
         state.catalogLoaded = true;
-        state.catalogError = "Games could not be loaded. Check your connection.";
+        state.catalogError = state.catalog.length
+          ? ""
+          : "Games couldn't load. Check your connection and try again.";
         offlineCatalogPromise = null; // allow "Try again"
         render();
       }
@@ -241,7 +418,7 @@
           '<button class="mw-games-fullscreen" type="button" data-action="fullscreen" aria-label="Enter fullscreen" title="Fullscreen">⛶ <span>Fullscreen</span></button>' +
         '</div>' +
         '<div class="mw-games-frame-wrap">' +
-          '<iframe class="mw-games-frame" title="Game player" allow="autoplay; fullscreen; gamepad" allowfullscreen="allowfullscreen" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+          '<iframe class="mw-games-frame" title="Game player" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen="allowfullscreen" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
           '<div class="mw-games-loading" role="status" aria-live="polite">' +
             '<div class="mw-games-loader-art" aria-hidden="true"><span class="mw-games-loader-orbit mw-games-loader-orbit-a"></span><span class="mw-games-loader-orbit mw-games-loader-orbit-b"></span><span class="mw-games-loader-core">🎮</span><span class="mw-games-loader-spark mw-games-loader-spark-a"></span><span class="mw-games-loader-spark mw-games-loader-spark-b"></span></div>' +
             '<div class="mw-games-loader-kicker">MINASON PLAY <span>•</span> GAME LAUNCHER</div>' +
@@ -526,10 +703,9 @@
     categoryIcon.className = "mw-game-cover-icon";
     categoryIcon.textContent = getCategoryIcon(game);
     cover.appendChild(categoryIcon);
-    const image = game.thumbnail ? trustedImageUrl(game.thumbnail) : "";
-    if (image) {
-      cover.classList.remove("is-placeholder");
-      cover.classList.add("has-image");
+    function attachCoverImage(value) {
+      const imageUrl = trustedImageUrl(value);
+      if (!imageUrl || !cover.isConnected) return;
       const img = createHtmlElement("img");
       img.alt = "";
       img.loading = "lazy";
@@ -538,8 +714,17 @@
         cover.classList.remove("has-image");
         cover.classList.add("is-placeholder");
       });
-      img.src = image;
-      cover.appendChild(img);
+      img.src = imageUrl;
+      cover.insertBefore(img, categoryIcon);
+      cover.classList.remove("is-placeholder");
+      cover.classList.add("has-image");
+    }
+
+    const image = game.thumbnail ? trustedImageUrl(game.thumbnail) : "";
+    if (image) {
+      attachCoverImage(image);
+    } else if (game.sourceType === "lumin" && game.image_token) {
+      resolveLuminImage(game).then(attachCoverImage);
     }
     return cover;
   }
@@ -601,13 +786,26 @@
     const featured = slugs.map(function (slug) {
       return state.catalog.find(function (game) { return game.slug === slug; });
     }).filter(Boolean);
-    featuredGrid.replaceChildren.apply(featuredGrid, featured.map(function (game) { return makeCard(game, true); }));
+    if (featured.length < 4) {
+      const pool = state.catalog.filter(function (game) {
+        return game.sourceType === "lumin" && !featured.some(function (item) { return item.slug === game.slug; });
+      });
+      if (pool.length) {
+        let offset = ((hour % pool.length) + pool.length) % pool.length;
+        while (featured.length < 4 && featured.length < slugs.length) {
+          featured.push(pool[offset % pool.length]);
+          offset++;
+          if (offset >= pool.length * 2) break;
+        }
+      }
+    }
+    featuredGrid.replaceChildren.apply(featuredGrid, featured.slice(0, 4).map(function (game) { return makeCard(game, true); }));
     featuredSection.hidden = !featured.length;
   }
 
   function updateStatus(games) {
     catalogRetryButton.hidden = !state.catalogError;
-    if (!state.catalogLoaded) status.textContent = "Loading games...";
+    if (!state.catalogLoaded || (luminLoading && !state.catalog.length)) status.textContent = "Connecting to game library...";
     else if (state.error || state.catalogError) status.textContent = state.error || state.catalogError;
     else if (games.length) status.textContent = games.length + (games.length === 1 ? " game" : " games") + (favorites.length ? " · Favorites first" : "");
     else status.textContent = state.category === "@favorites" ? "Tap ☆ on a game to save it here." : "No games match that search.";
@@ -652,6 +850,8 @@
   catalogRetryButton.addEventListener("click", function () {
     state.catalogError = "";
     state.catalogLoaded = false;
+    luminCatalogPromise = null;
+    offlineCatalogPromise = null;
     render();
     loadOfflineCatalog();
   });
@@ -690,10 +890,13 @@
     const expectedLocalPath = "./app/games/local/" + game.slug + "/index.html";
     const isLocal = game.path === expectedLocalPath;
     const isImportedOffline = typeof game.sourceUrl === "string" && /^[a-z0-9-]+\.html$/i.test(game.sourceUrl);
+    const isLuminGame = game.sourceType === "lumin" && typeof game.sdkId === "string";
     let contentUrl;
 
     try {
-      if (isLocal) {
+      if (isLuminGame) {
+        contentUrl = null;
+      } else if (isLocal) {
         contentUrl = new URL(game.path, window.location.href);
         if (contentUrl.origin !== window.location.origin) throw new Error("Invalid local game URL");
       } else if (isImportedOffline) {
@@ -730,6 +933,9 @@
     if (isLocal) {
       frame.removeAttribute("sandbox");
       frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    } else if (isLuminGame) {
+      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-pointer-lock allow-modals allow-presentation allow-same-origin");
+      frame.setAttribute("referrerpolicy", "no-referrer");
     } else {
       frame.setAttribute("sandbox", "allow-scripts allow-forms allow-pointer-lock allow-modals allow-presentation");
       frame.setAttribute("referrerpolicy", "no-referrer");
@@ -739,6 +945,39 @@
     playerView.hidden = false;
 
     try {
+      if (isLuminGame) {
+        if (!window.Lumin || typeof window.Lumin.getGameUrl !== "function") {
+          throw new Error("LuminSDK is unavailable");
+        }
+        setLoadingStage(2, "Preparing " + String(game.name || "game"), "Connecting to the LuminSDK game host.", 54);
+        const launch = await window.Lumin.getGameUrl(game.sdkId);
+        if (requestToken !== gameLoadToken) return;
+        const launchUrl = new URL(String(launch && launch.url || ""));
+        if (launchUrl.protocol !== "https:") throw new Error("Invalid LuminSDK game URL");
+
+        setLoadingStage(3, "Starting " + String(game.name || "game") + "…", "Opening the game window and initializing its controls.", 88);
+        frame.addEventListener("load", function () {
+          if (requestToken !== gameLoadToken) return;
+          loadingSteps.forEach(function (step) {
+            step.classList.remove("is-active");
+            step.classList.add("is-complete");
+          });
+          loadingFill.style.width = "100%";
+          loadingCount.textContent = "03 / 03";
+          loadingPhase.textContent = "READY";
+          loadingScreen.hidden = true;
+          loadingScreen.classList.remove("is-error");
+          startPlaySession(game.slug);
+        }, { once: true });
+
+        saveSlug = "";
+        recent = [game.slug].concat(recent.filter(function (slug) { return slug !== game.slug; })).slice(0, 24);
+        writeStore("mw-games-recent", recent);
+        frame.src = launchUrl.href;
+        frame.focus();
+        return;
+      }
+
       const response = await fetch(contentUrl.href, {
         mode: isLocal ? "same-origin" : "cors",
         credentials: "omit",

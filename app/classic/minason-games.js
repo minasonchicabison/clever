@@ -133,6 +133,7 @@
     try {
       const url = new URL(value, window.location.href);
       if (url.protocol === "blob:") return url.href;
+      if (GNMATH_COVER_MIRRORS.some(function (base) { return url.href.indexOf(base) === 0; })) return url.href;
       return url.origin === window.location.origin ? url.href : "";
     } catch (error) {
       return "";
@@ -172,6 +173,152 @@
   const luminImageCache = new Map();
   const LUMIN_SCRIPT_URL = "https://cdn.jsdelivr.net/gh/luminsdk/script@latest/lumin.min.js";
   const LUMIN_PAGE_SIZE = 96;
+
+  // GN-Math library (853 games) from the LuminSDK portal repo: SuckingUpToesSry/LuminSDK.
+  // The list is read at runtime, so it stays in sync with that repo. Game files and
+  // covers come from the public freebuisness repos, with fallback mirrors.
+  const GNMATH_DATA_URLS = [
+    "https://cdn.jsdelivr.net/gh/SuckingUpToesSry/LuminSDK@main/assets/data/gnmath-games.json",
+    "https://raw.githubusercontent.com/SuckingUpToesSry/LuminSDK/main/assets/data/gnmath-games.json"
+  ];
+  const GNMATH_HTML_MIRRORS = [
+    "https://cdn.jsdelivr.net/gh/freebuisness/html@main/",
+    "https://raw.githubusercontent.com/freebuisness/html/main/",
+    "https://raw.githack.com/freebuisness/html/main/",
+    "https://cdn.statically.io/gh/freebuisness/html/main/"
+  ];
+  const GNMATH_COVER_MIRRORS = [
+    "https://cdn.jsdelivr.net/gh/freebuisness/covers@main/",
+    "https://raw.githubusercontent.com/freebuisness/covers/main/",
+    "https://cdn.statically.io/gh/freebuisness/covers/main/"
+  ];
+  const GNMATH_MAX_HTML = 160 * 1024 * 1024;
+  const GNMATH_BLOCKED_NAME = /\b(gun|guns|weapon|weapons|shooter|shooting|war|battle|combat|fight|fighting|casino|gambling|betting|poker|roulette|blackjack|slots)\b/i;
+  const GNMATH_TAG_LABELS = {
+    port: "Port", flash: "Flash", emulator: "Emulator", fnf: "Rhythm", nds: "Nintendo DS",
+    dos: "DOS", psx: "PS1", gba: "GBA", nes: "NES", n64: "N64"
+  };
+  const GNMATH_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+  let gnMathCatalogPromise = null;
+
+  function gnMathLabel(game) {
+    if (!game || game.sourceType !== "gnmath" || !Array.isArray(game.tags)) return "";
+    for (let i = 0; i < game.tags.length; i++) {
+      if (GNMATH_TAG_LABELS[game.tags[i]]) return GNMATH_TAG_LABELS[game.tags[i]];
+    }
+    return "";
+  }
+
+  function fetchWithTimeout(url, options, ms) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = window.setTimeout(function () { if (controller) controller.abort(); }, ms);
+    const init = Object.assign({}, options || {});
+    if (controller) init.signal = controller.signal;
+    return fetch(url, init).finally(function () { window.clearTimeout(timer); });
+  }
+
+  function mergeGnMathGames(games) {
+    if (!Array.isArray(games) || !games.length) return 0;
+    const knownNames = new Set(state.catalog.map(function (game) { return normalize(game.name); }));
+    const knownSlugs = new Set(state.catalog.map(function (game) { return game.slug; }));
+    let added = 0;
+
+    games.forEach(function (entry) {
+      if (!entry || !Number.isInteger(entry.id) || typeof entry.n !== "string" || typeof entry.f !== "string") return;
+      const name = entry.n.trim();
+      const nameKey = normalize(name);
+      const slug = "gnmath-" + entry.id;
+      if (!nameKey || knownNames.has(nameKey) || knownSlugs.has(slug)) return;
+      if (!GNMATH_FILE_RE.test(entry.f) || entry.f.indexOf("..") !== -1) return;
+      const tags = Array.isArray(entry.t) ? entry.t.filter(function (tag) { return typeof tag === "string"; }) : [];
+      if (tags.indexOf("tools") !== -1) return;
+      if (GNMATH_BLOCKED_NAME.test(name)) return;
+
+      const game = {
+        slug: slug,
+        name: name,
+        description: "",
+        categories: [],
+        genres: [],
+        tags: [],
+        thumbnail: "",
+        cover: typeof entry.c === "string" && GNMATH_FILE_RE.test(entry.c) && entry.c.indexOf("..") === -1 ? entry.c : "",
+        gnFile: entry.f,
+        sourceType: "gnmath"
+      };
+      if (!isSuitableGame(game)) return;
+      game.tags = tags;
+
+      state.catalog.push(game);
+      knownSlugs.add(slug);
+      knownNames.add(nameKey);
+      added++;
+    });
+
+    return added;
+  }
+
+  function loadGnMathCatalog() {
+    if (gnMathCatalogPromise) return gnMathCatalogPromise;
+    gnMathCatalogPromise = (async function () {
+      for (let i = 0; i < GNMATH_DATA_URLS.length; i++) {
+        try {
+          const response = await fetchWithTimeout(GNMATH_DATA_URLS[i], { credentials: "omit", cache: "default" }, 20000);
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const payload = await response.json();
+          const added = mergeGnMathGames(payload && payload.games);
+          if (added) {
+            fillCategories();
+            render();
+          }
+          return added;
+        } catch (error) {
+          // try the next address
+        }
+      }
+      gnMathCatalogPromise = null; // allow "Try again"
+      return 0;
+    })();
+    return gnMathCatalogPromise;
+  }
+
+  async function fetchGnMathHtml(game, requestToken) {
+    const file = encodeURI(game.gnFile);
+    for (let i = 0; i < GNMATH_HTML_MIRRORS.length; i++) {
+      const url = GNMATH_HTML_MIRRORS[i] + file;
+      try {
+        const response = await fetchWithTimeout(url, { mode: "cors", credentials: "omit", cache: "default" }, 25000);
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const text = await response.text();
+        if (requestToken !== gameLoadToken) return null;
+        if (!text || text.length < 40) throw new Error("Empty game file");
+        if (text.length > GNMATH_MAX_HTML) throw new Error("Game file is too large");
+        return { html: text, url: url };
+      } catch (error) {
+        if (requestToken !== gameLoadToken) return null;
+      }
+    }
+    throw new Error("No game server responded");
+  }
+
+  function prepareGnMathHtml(html, sourceUrl, slug) {
+    const folder = sourceUrl.substring(0, sourceUrl.lastIndexOf("/") + 1);
+    const declared = html.match(/<base\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s">]+))[^>]*>/i);
+    let base = folder;
+    if (declared) {
+      const value = declared[1] !== undefined ? declared[1] : declared[2] !== undefined ? declared[2] : declared[3];
+      try { if (value) base = new URL(value, folder).href; } catch (error) {}
+    }
+    const inject = '<base href="' + escapeHtmlAttribute(base) + '">' + saveShim(slug);
+    html = html.replace(/<base\b[^>]*>/i, "");
+    if (/<head\b[^>]*>/i.test(html)) {
+      return html.replace(/<head\b[^>]*>/i, function (match) { return match + inject; });
+    }
+    if (/<html\b[^>]*>/i.test(html)) {
+      return html.replace(/<html\b[^>]*>/i, function (match) { return match + "<head>" + inject + "</head>"; });
+    }
+    return "<!doctype html><html><head>" + inject + "</head><body>" + html + "</body></html>";
+  }
 
   function loadLuminSDK() {
     if (window.Lumin && typeof window.Lumin.getGames === "function") {
@@ -401,6 +548,9 @@
         render();
       }
     })();
+
+    // GN-Math loads after the offline pack so duplicate names are skipped cleanly.
+    offlineCatalogPromise.then(function () { loadGnMathCatalog(); });
 
     return offlineCatalogPromise;
   }
@@ -755,11 +905,33 @@
       cover.classList.add("has-image");
     }
 
+    function tryGnMathCover(index) {
+      if (index >= GNMATH_COVER_MIRRORS.length) return;
+      const imageUrl = trustedImageUrl(GNMATH_COVER_MIRRORS[index] + encodeURI(game.cover));
+      if (!imageUrl) { tryGnMathCover(index + 1); return; }
+      const img = createHtmlElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", function () {
+        img.remove();
+        cover.classList.remove("has-image");
+        cover.classList.add("is-placeholder");
+        tryGnMathCover(index + 1);
+      });
+      img.src = imageUrl;
+      cover.insertBefore(img, categoryIcon);
+      cover.classList.remove("is-placeholder");
+      cover.classList.add("has-image");
+    }
+
     const image = game.thumbnail ? trustedImageUrl(game.thumbnail) : "";
     if (image) {
       attachCoverImage(image);
     } else if (game.sourceType === "lumin" && game.image_token) {
       resolveLuminImage(game).then(attachCoverImage);
+    } else if (game.sourceType === "gnmath" && game.cover) {
+      tryGnMathCover(0);
     }
     return cover;
   }
@@ -778,7 +950,7 @@
     name.textContent = String(game.name || "Untitled game");
     const category = createHtmlElement("span");
     category.className = "mw-game-category";
-    category.textContent = getCategories(game)[0]?.label || "Game";
+    category.textContent = getCategories(game)[0]?.label || gnMathLabel(game) || "Game";
     const playtime = createHtmlElement("span");
     playtime.className = "mw-game-playtime";
     playtime.textContent = formatPlayTime(getGamePlayTime(game.slug));
@@ -897,6 +1069,7 @@
     state.catalogLoaded = false;
     luminCatalogPromise = null;
     offlineCatalogPromise = null;
+    gnMathCatalogPromise = null;
     render();
     loadOfflineCatalog();
   });
@@ -936,10 +1109,11 @@
     const isLocal = game.path === expectedLocalPath;
     const isImportedOffline = typeof game.sourceUrl === "string" && /^[a-z0-9-]+\.html$/i.test(game.sourceUrl);
     const isLuminGame = game.sourceType === "lumin" && typeof game.sdkId === "string";
+    const isGnMath = game.sourceType === "gnmath" && typeof game.gnFile === "string" && GNMATH_FILE_RE.test(game.gnFile);
     let contentUrl;
 
     try {
-      if (isLuminGame) {
+      if (isLuminGame || isGnMath) {
         contentUrl = null;
       } else if (isLocal) {
         contentUrl = new URL(game.path, window.location.href);
@@ -990,6 +1164,39 @@
     playerView.hidden = false;
 
     try {
+      if (isGnMath) {
+        const gameTitle = String(game.name || "game");
+        setLoadingStage(2, "Preparing " + gameTitle, "Finding a game server.", 30);
+        const found = await fetchGnMathHtml(game, requestToken);
+        if (!found || requestToken !== gameLoadToken) return;
+        if (/ytgame/i.test(found.html)) {
+          showGameError();
+          loadingTitle.textContent = "This game can\u2019t run here";
+          loadingDetail.textContent = "It needs YouTube Playables, which doesn\u2019t work inside an embedded player.";
+          return;
+        }
+        setLoadingStage(3, "Starting " + gameTitle + "\u2026", "Loading the game window and initializing its controls.", 88);
+        frame.addEventListener("load", function () {
+          if (requestToken !== gameLoadToken) return;
+          loadingSteps.forEach(function (step) {
+            step.classList.remove("is-active");
+            step.classList.add("is-complete");
+          });
+          loadingFill.style.width = "100%";
+          loadingCount.textContent = "03 / 03";
+          loadingPhase.textContent = "READY";
+          loadingScreen.hidden = true;
+          loadingScreen.classList.remove("is-error");
+          startPlaySession(game.slug);
+        }, { once: true });
+        saveSlug = game.slug;
+        recent = [game.slug].concat(recent.filter(function (slug) { return slug !== game.slug; })).slice(0, 24);
+        writeStore("mw-games-recent", recent);
+        frame.srcdoc = prepareGnMathHtml(found.html, found.url, game.slug);
+        frame.focus();
+        return;
+      }
+
       if (isLuminGame) {
         if (!window.Lumin || typeof window.Lumin.getGameUrl !== "function") {
           throw new Error("LuminSDK is unavailable");

@@ -17,6 +17,7 @@ concurrency:
 jobs:
   install:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -32,24 +33,25 @@ jobs:
             /minason.online.svg
           sparse-checkout-cone-mode: false
 
-      - name: Install hosted game loader and remove local game bundle
+      - name: Verify and install the replacement games script
         shell: bash
         run: |
           set -euo pipefail
-
           cat .github/tmp/minason-play-update.b64.* > /tmp/minason-play-update.b64
           test "$(wc -c < /tmp/minason-play-update.b64)" -eq 27208
           base64 --decode /tmp/minason-play-update.b64 > /tmp/minason-play-update.zip
           echo "cc9af8a4e176529912d16e63df223a75704636064c2b8315c32b703f31e8cdc9  /tmp/minason-play-update.zip" | sha256sum --check
-
           unzip -p /tmp/minason-play-update.zip app/classic/minason-games.js > /tmp/minason-games.js
           test "$(wc -c < /tmp/minason-games.js)" -eq 73082
           echo "b9491d1d577d4e7a1bbc76091de89ed1813f8b4b8ea3b8559e18ee31e893761e  /tmp/minason-games.js" | sha256sum --check
           node --check /tmp/minason-games.js
           cp /tmp/minason-games.js app/classic/minason-games.js
+          node --check app/classic/minason-games.js
 
-          git rm -r --sparse --ignore-unmatch app/games app/data/minason-games.json app/data/minason-offline-games.json
-
+      - name: Update the release popup and asset cache keys
+        shell: bash
+        run: |
+          set -euo pipefail
           node <<'NODE'
           const fs = require("node:fs");
           const welcomePath = "app/classic/minason-welcome.js";
@@ -65,11 +67,8 @@ jobs:
           chat = chat.replace("classic/minason-welcome.js?v=2.9.6", "classic/minason-welcome.js?v=2.9.7");
           fs.writeFileSync(chatPath, chat);
           NODE
-
-          node --check app/classic/minason-games.js
           node --check app/classic/minason-welcome.js
           node --check app/classic/minason-chat.js
-
           node <<'NODE'
           const fs = require("node:fs");
           const path = "minason.online.svg";
@@ -81,17 +80,33 @@ jobs:
           fs.writeFileSync(path, svg);
           NODE
 
-          test ! -e app/games
-          test ! -e app/data/minason-games.json
-          test ! -e app/data/minason-offline-games.json
+      - name: Remove the old local game directory and catalogs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rm -r --sparse --ignore-unmatch app/games app/data/minason-games.json app/data/minason-offline-games.json
+          if test -n "$(git ls-files -- app/games app/data/minason-games.json app/data/minason-offline-games.json)"; then
+            echo "Old game assets remain in the Git index."
+            exit 1
+          fi
           if grep -Eq 'app/games|minason-offline-games\.json|offlineCatalogUrl' app/classic/minason-games.js; then
             echo "Replacement loader still references local games."
             exit 1
           fi
 
+      - name: Commit and push the completed update
+        shell: bash
+        run: |
+          set -euo pipefail
           rm -f .github/tmp/minason-play-update.b64.*
           rm -f .github/workflows/install-minason-play.yml
           git add -A
+          unexpected="$(git diff --cached --name-only | grep -Ev '^(app/classic/minason-games.js|app/classic/minason-welcome.js|app/classic/minason-chat.js|minason.online.svg|app/games/|app/data/minason-games.json$|app/data/minason-offline-games.json$|\.github/tmp/|\.github/workflows/install-minason-play.yml$)' || true)"
+          if test -n "$unexpected"; then
+            echo "Unexpected paths staged:"
+            echo "$unexpected"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Replace local game bundle with hosted Minason Play catalog"

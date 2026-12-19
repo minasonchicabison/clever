@@ -10,6 +10,13 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
+      v: "2.9.6", date: "Dec 2026", title: "GN-Math games",
+      items: [
+        ["NEW", "Add the GN-Math game catalog to Minason"],
+        ["BETTER", "Load game covers and game files from the hosted library"]
+      ]
+    },
+    {
       v: "2.9.5", date: "Dec 2026", title: "Games fixes",
       items: [
         ["FIX", "Games panel now renders correctly on Minason"],

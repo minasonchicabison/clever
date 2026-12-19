@@ -705,7 +705,7 @@
     cover.appendChild(categoryIcon);
     function attachCoverImage(value) {
       const imageUrl = trustedImageUrl(value);
-      if (!imageUrl || !cover.isConnected) return;
+      if (!imageUrl) return;
       const img = createHtmlElement("img");
       img.alt = "";
       img.loading = "lazy";

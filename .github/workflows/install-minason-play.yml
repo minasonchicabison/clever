@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: install-minason-play-update
+  group: install-minason-play-update-v3
   cancel-in-progress: true
 
 jobs:

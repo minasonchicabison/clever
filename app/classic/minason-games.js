@@ -45,14 +45,11 @@
     { key: "clicker", label: "Clicker" },
     { key: "hypercasual", label: "Casual" },
     { key: "adventure", label: "Adventure" },
-    { key: "action", label: "Action" },
     { key: "strategy", label: "Strategy" },
     { key: "memory", label: "Memory" },
     { key: "word", label: "Word" },
     { key: "math", label: "Math" },
-    { key: "card", label: "Card" },
     { key: "platformer", label: "Platformer" },
-    { key: "multiplayer", label: "Multiplayer" },
     { key: "trivia", label: "Trivia" },
     { key: "skill", label: "Skill" }
   ];
@@ -88,26 +85,42 @@
       casual: "✨", puzzle: "🧩", racing: "🏎️", sports: "🏅", arcade: "🕹️",
       simulation: "🏙️", educational: "📚", education: "📚", kids: "🧸",
       music: "🎵", drawing: "🎨", cooking: "🍳", board: "♟️", logic: "🧠",
-      match3: "💎", idle: "⏳", clicker: "👆", hypercasual: "⚡"
+      match3: "💎", idle: "⏳", clicker: "👆", hypercasual: "⚡",
+      adventure: "🗺️", strategy: "♟️", memory: "🧠", word: "🔤",
+      math: "➗", platformer: "🕹️", trivia: "❓", skill: "🎯"
     };
     return icons[key] || "🎮";
   }
 
+  const BLOCKED_GAME_TEXT = /\\b(gun|guns|weapon|weapons|shooter|shooting|war|battle|combat|fight|fighting|casino|gambling|betting|poker|roulette|blackjack|slots)\\b/i;
+  const BLOCKED_GAME_CATEGORY = /(action|shooter|shooting|combat|weapon|gun|war|battle|fight|casino|gambling|betting|poker|roulette|blackjack|slots)/i;
+
   function isSuitableGame(game) {
-    if (!game || typeof game.slug !== "string" || !/^[a-z0-9-]+$/i.test(game.slug)) {
-      return false;
-    }
+    if (!game || typeof game.slug !== "string" || !/^[a-z0-9-]+$/i.test(game.slug)) return false;
     if (game.min_age != null && Number(game.min_age) > 13) return false;
 
     const categories = Array.isArray(game.categories) ? game.categories : [];
     const genres = Array.isArray(game.genres) ? game.genres : [];
+    const rawCategory = typeof game.category === "string" ? [game.category] : [];
     const tags = Array.isArray(game.tags) ? game.tags : [];
-    const metadata = categories.concat(genres).map(normalize);
-    const allMetadata = metadata.concat(tags.map(normalize));
+    const metadata = categories.concat(genres, rawCategory);
+    const allMetadata = metadata.concat(tags);
+    const normalizedMetadata = allMetadata.map(normalize);
 
-    if (!allMetadata.some(function (key) { return SAFE_CATEGORIES.has(key); })) {
-      return false;
-    }
+    if (normalizedMetadata.some(function (key) { return BLOCKED_GAME_CATEGORY.test(key); })) return false;
+
+    const searchableText = [game.name, game.description].concat(allMetadata).join(" ");
+    if (BLOCKED_GAME_TEXT.test(searchableText)) return false;
+
+    const hasKnownSafeCategory = normalizedMetadata.some(function (key) {
+      return Array.from(SAFE_CATEGORIES).some(function (safeKey) {
+        return key === safeKey || key.indexOf(safeKey) !== -1;
+      });
+    });
+
+    // Lumin documents category as optional. Uncategorised games are allowed
+    // only after rejecting restricted categories and obvious blocked terms.
+    if (normalizedMetadata.length && !hasKnownSafeCategory) return false;
 
     if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches &&
         game.platforms && game.platforms.mobile === false) {
@@ -130,6 +143,7 @@
     catalog: LOCAL_GAMES,
     catalogLoaded: false,
     catalogError: "",
+    luminError: "",
     shown: PAGE_SIZE,
     error: "",
     search: "",
@@ -196,7 +210,20 @@
   async function ensureLuminReady() {
     const sdk = await loadLuminSDK();
     if (!luminInitPromise) {
-      luminInitPromise = Promise.resolve(sdk.init({ headless: true })).then(function () {
+      const initPromise = Promise.resolve(sdk.init({
+        headless: true,
+        onReady: function () { luminLoading = false; },
+        onError: function (error) {
+          state.luminError = error && error.message ? error.message : "SDK connection failed";
+          render();
+        }
+      }));
+      const timeoutPromise = new Promise(function (_, reject) {
+        window.setTimeout(function () {
+          reject(new Error("LuminSDK initialization timed out"));
+        }, 35000);
+      });
+      luminInitPromise = Promise.race([initPromise, timeoutPromise]).then(function () {
         return sdk;
       }).catch(function (error) {
         luminInitPromise = null;
@@ -222,16 +249,21 @@
       const nameKey = normalize(name);
       if (!sdkId || !nameKey || knownIds.has(sdkId) || knownNames.has(nameKey)) return;
 
-      const category = String(entry.category || "").trim();
+      const category = typeof entry.category === "string" ? entry.category.trim() : "";
+      const categories = Array.isArray(entry.categories) ? entry.categories : (category ? [category] : []);
+      const genres = Array.isArray(entry.genres) ? entry.genres : (category ? [category] : []);
+      const tags = Array.isArray(entry.tags) ? entry.tags : [];
       const slugPart = sdkId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
       if (!slugPart) return;
 
       const game = {
         slug: "lumin-" + slugPart,
         name: name,
-        categories: category ? [category] : [],
-        genres: category ? [category] : [],
-        tags: [],
+        description: typeof entry.description === "string" ? entry.description : "",
+        category: category,
+        categories: categories,
+        genres: genres,
+        tags: tags,
         thumbnail: "",
         image_token: typeof entry.image_token === "string" ? entry.image_token : "",
         sourceType: "lumin",
@@ -263,6 +295,7 @@
 
       mergeLuminGames(firstPage.games);
       const totalPages = Math.max(1, Math.min(60, Number(firstPage.pages) || 1));
+      if (!firstPage.games.length) throw new Error("LuminSDK returned an empty first page");
 
       for (let start = 2; start <= totalPages; start += 3) {
         const end = Math.min(totalPages, start + 2);
@@ -276,15 +309,17 @@
 
       state.catalogLoaded = true;
       state.catalogError = "";
+      state.luminError = "";
       luminLoading = false;
       fillCategories();
       render();
       return state.catalog.length;
-    })().catch(function () {
+    })().catch(function (error) {
       luminLoading = false;
       state.catalogLoaded = true;
+      state.luminError = error && error.message ? error.message : "Connection failed";
       if (!state.catalog.length) {
-        state.catalogError = "Games couldn't connect. Check your connection and try again.";
+        state.catalogError = "LuminSDK couldn't connect. Check your connection and try again.";
       }
       render();
       luminCatalogPromise = null;
@@ -804,11 +839,20 @@
   }
 
   function updateStatus(games) {
-    catalogRetryButton.hidden = !state.catalogError;
-    if (!state.catalogLoaded || (luminLoading && !state.catalog.length)) status.textContent = "Connecting to game library...";
-    else if (state.error || state.catalogError) status.textContent = state.error || state.catalogError;
-    else if (games.length) status.textContent = games.length + (games.length === 1 ? " game" : " games") + (favorites.length ? " · Favorites first" : "");
-    else status.textContent = state.category === "@favorites" ? "Tap ☆ on a game to save it here." : "No games match that search.";
+    catalogRetryButton.hidden = !state.catalogError && !state.luminError;
+    if (luminLoading && state.catalog.length) {
+      status.textContent = "Loaded " + state.catalog.length + " games · connecting to LuminSDK…";
+    } else if (!state.catalogLoaded || luminLoading) {
+      status.textContent = "Connecting to LuminSDK game library…";
+    } else if (state.error || state.catalogError) {
+      status.textContent = state.error || state.catalogError;
+    } else if (state.luminError) {
+      status.textContent = "LuminSDK unavailable · showing " + state.catalog.length + " fallback games. Select Try again to reconnect.";
+    } else if (games.length) {
+      status.textContent = games.length + (games.length === 1 ? " game" : " games") + (favorites.length ? " · Favorites first" : "");
+    } else {
+      status.textContent = state.category === "@favorites" ? "Tap ☆ on a game to save it here." : "No games match that search.";
+    }
   }
 
   function renderShelves() {
@@ -849,6 +893,7 @@
 
   catalogRetryButton.addEventListener("click", function () {
     state.catalogError = "";
+    state.luminError = "";
     state.catalogLoaded = false;
     luminCatalogPromise = null;
     offlineCatalogPromise = null;

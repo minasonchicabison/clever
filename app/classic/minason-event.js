@@ -17,10 +17,59 @@
   }
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
   function now() { return Date.now() + off; }
+  var punchCtx = null, punchNoise = null, lastPunchAt = 0;
+  function playPunch() {
+    var stamp = Date.now();
+    if (stamp - lastPunchAt < 38) return;
+    lastPunchAt = stamp;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!punchCtx || punchCtx.state === "closed") punchCtx = new AC();
+      var ctx = punchCtx;
+      function hit() {
+        if (ctx.state !== "running") return;
+        var t = ctx.currentTime;
+        var osc = ctx.createOscillator(), og = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(125, t);
+        osc.frequency.exponentialRampToValueAtTime(48, t + 0.105);
+        og.gain.setValueAtTime(0.26, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.connect(og); og.connect(ctx.destination); osc.start(t); osc.stop(t + 0.125);
+        if (!punchNoise) {
+          punchNoise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.085), ctx.sampleRate);
+          var data = punchNoise.getChannelData(0);
+          for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+        }
+        var src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), ng = ctx.createGain();
+        src.buffer = punchNoise; filter.type = "lowpass"; filter.frequency.value = 1850;
+        ng.gain.setValueAtTime(0.13, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+        src.connect(filter); filter.connect(ng); ng.connect(ctx.destination); src.start(t); src.stop(t + 0.09);
+      }
+      if (ctx.state === "running") hit();
+      else ctx.resume().then(hit).catch(function () {});
+    } catch (e) {}
+  }
+  function chatDisplayName() {
+    try {
+      if (window.minasonChat && typeof window.minasonChat.getDisplayName === "function") {
+        return window.minasonChat.getDisplayName() || ls("mwc-name") || "Guest";
+      }
+    } catch (e) {}
+    return ls("mwc-name") || "Guest";
+  }
+  function startEvent() {
+    if (!ls("mwc-st")) { alert("Log in as the owner in Minason Chat first."); return Promise.resolve(false); }
+    if (!confirm("Start a 20 second click event for everyone?")) return Promise.resolve(false);
+    return rpc("mwc_event_start", { p_token: ls("mwc-st") }).then(function (d) { apply(d); return true; })
+      .catch(function (e) { alert(e.message); return false; });
+  }
+  window.minasonClickEvent = { start: startEvent };
 
-  var css = el("style", "", "#mwe{position:fixed;inset:0;z-index:2147483550;background:#000;color:#fff;font:600 15px system-ui,sans-serif;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box;overflow:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}#mwe.on{display:flex}#mwe button,.mwe-go{font:800 15px system-ui;border:0;border-radius:99px;padding:10px 18px;background:#ffd60a;color:#000;cursor:pointer}#mwe .x{position:absolute;top:14px;right:14px;background:#222;color:#fff}.mwe-t{font-size:clamp(44px,11vh,84px);font-weight:900;font-variant-numeric:tabular-nums}.mwe-t.hot{color:#ff453a}#mwe .gift{background:none;padding:0;width:min(80vw,46vh);aspect-ratio:1;-webkit-tap-highlight-color:transparent}.gift img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.mwe-pop{position:fixed;pointer-events:none;font-weight:900;font-size:26px;color:#ffd60a;animation:mweUp .6s ease-out forwards}@keyframes mweUp{to{transform:translateY(-70px);opacity:0}}.mwe-row{display:flex;justify-content:space-between;width:min(90vw,420px);background:#161616;border-radius:12px;padding:9px 14px;animation:mweIn .4s both}.mwe-row.me{outline:2px solid #ffd60a}.mwe-pod{display:flex;align-items:flex-end;gap:8px;width:min(92vw,440px);text-align:center}.mwe-col{flex:1;min-width:0;overflow-wrap:anywhere;animation:mweIn .6s both}.mwe-col div{border-radius:14px 14px 0 0;padding-top:12px;font-size:26px;font-weight:900;color:#000}.mwe-go{position:fixed;left:14px;bottom:14px;z-index:2147483000}@keyframes mweIn{from{transform:translateY(50px);opacity:0}}@media(prefers-reduced-motion:reduce){#mwe *{animation:none!important}}");
+  var css = el("style", "", "#mwe{position:fixed;inset:0;z-index:2147483550;background:#000!important;color:#fff;font:600 15px system-ui,sans-serif;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box;overflow:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}#mwe.on{display:flex}#mwe button,.mwe-go{font:800 15px system-ui;border:0;border-radius:99px;padding:10px 18px;background:#ffd60a;color:#000;cursor:pointer}#mwe .x{position:absolute;top:14px;right:14px;background:#222;color:#fff}.mwe-t{font-size:clamp(44px,11vh,84px);font-weight:900;font-variant-numeric:tabular-nums}.mwe-t.hot{color:#ff453a}#mwe .gift{background:none;padding:0;width:min(80vw,46vh);aspect-ratio:1;-webkit-tap-highlight-color:transparent}.gift img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.mwe-pop{position:fixed;pointer-events:none;font-weight:900;font-size:34px;color:#ffd60a;animation:mweUp .6s ease-out forwards}@keyframes mweUp{to{transform:translateY(-70px);opacity:0}}.mwe-row{display:flex;justify-content:space-between;width:min(90vw,420px);background:#161616;border-radius:12px;padding:9px 14px;animation:mweIn .4s both}.mwe-row.me{outline:2px solid #ffd60a}.mwe-pod{display:flex;align-items:flex-end;gap:8px;width:min(92vw,440px);text-align:center}.mwe-col{flex:1;min-width:0;overflow-wrap:anywhere;animation:mweIn .6s both}.mwe-col div{border-radius:14px 14px 0 0;padding-top:12px;font-size:26px;font-weight:900;color:#000}.mwe-go{position:fixed;left:14px;bottom:14px;z-index:2147483000}@keyframes mweIn{from{transform:translateY(50px);opacity:0}}@media(prefers-reduced-motion:reduce){#mwe *{animation:none!important}}");
 
-  var root, x, title, timer, btn, score, list, pill, start;
+  var root, x, title, timer, btn, score, list, pill;
   function build() {
     document.head.appendChild(css);
     root = el("div"); root.id = "mwe";
@@ -28,15 +77,11 @@
     btn = el("button", "gift", null, root); btn.setAttribute("aria-label", "Tap the present");
     score = el("div", "", "", root); list = el("div", "", null, root);
     list.style.cssText = "display:flex;flex-direction:column;gap:6px;align-items:center";
-    pill = el("button", "mwe-go", "Live event \u25B6"); start = el("button", "mwe-go", "Start click event");
-    pill.hidden = start.hidden = true;
-    document.body.append(root, pill, start);
+    pill = el("button", "mwe-go", "Live event \\u25B6");
+    pill.hidden = true;
+    document.body.append(root, pill);
     x.onclick = function () { closed = shown; root.classList.remove("on"); };
     pill.onclick = function () { closed = 0; root.classList.add("on"); };
-    start.onclick = function () {
-      if (!confirm("Start a 30 second click event for everyone?")) return;
-      rpc("mwc_event_start", { p_token: ls("mwc-st") }).then(apply).catch(function (e) { alert(e.message); });
-    };
     btn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (e.isTrusted) tap(e.clientX, e.clientY); });
     btn.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat && e.isTrusted) { e.preventDefault(); var r = btn.getBoundingClientRect(); tap(r.x + r.width / 2, r.y + r.height / 2); } });
   }
@@ -59,8 +104,9 @@
     mine++; pend++;
     draw(Math.min(5, Math.floor(mine / 20)));
     score.textContent = mine + " clicks";
+    playPunch();
     if (btn.animate) btn.animate([{ transform: "scale(.9) rotate(" + (Math.random() * 6 - 3) + "deg)" }, { transform: "scale(1)" }], { duration: 140, easing: "ease-out" });
-    var p = el("span", "mwe-pop", "+1", root); p.style.left = px + "px"; p.style.top = py - 30 + "px";
+    var p = el("span", "mwe-pop", "👊", root) p.style.left = px + "px"; p.style.top = py - 30 + "px";
     setTimeout(function () { p.remove(); }, 600);
   }
   function rows(b, from) {
@@ -93,7 +139,6 @@
   function apply(d) {
     if (!d) return;
     off = d.now - Date.now(); st = d;
-    start.hidden = !d.owner || !!(d.id && now() < d.end);
     if (!d.id) { root.classList.remove("on"); pill.hidden = true; shown = 0; return; }
     if (d.id !== shown) {
       shown = d.id; closed = 0; done = 0; mine = 0; pend = 0; stage = -1; draw(0);
@@ -106,7 +151,7 @@
     if (busy) return; busy = true;
     var sending = pend; pend = 0;
     var p = st && st.id && now() >= st.start && now() < st.end + 1500 && root.classList.contains("on")
-      ? rpc("mwc_event_tap", { p_event: st.id, p_name: ls("mwc-name") || "Guest", p_taps: sending }).then(function (d) { d.owner = st.owner; return d; })
+      ? rpc("mwc_event_tap", { p_event: st.id, p_name: chatDisplayName(), p_taps: sending }).then(function (d) { d.owner = st.owner; return d; })
       : rpc("mwc_event_state", { p_token: ls("mwc-st") || null });
     p.then(apply).catch(function () { pend += sending; }).then(function () { busy = false; });
   }

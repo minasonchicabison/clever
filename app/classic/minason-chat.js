@@ -2234,6 +2234,16 @@
       var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.shield, 26)); card.appendChild(ic);
       card.appendChild($("h3", "", "Staff panel"));
       card.appendChild($("p", "mwc-profile-note", "Create roles with their own name, color, PIN and permissions. Remove a role to revoke it, add it back later, or delete it for good."));
+      var eventBtn = $("button", "mwc-primary gold", "Start click event · 20 seconds");
+      eventBtn.type = "button"; eventBtn.style.marginTop = "10px";
+      eventBtn.addEventListener("click", function () {
+        if (!S.owner) { toast("Only the OWNER can start click events"); return; }
+        var api = window.minasonClickEvent;
+        if (!api || typeof api.start !== "function") { toast("Click event is still loading. Try again in a moment."); return; }
+        eventBtn.disabled = true;
+        Promise.resolve(api.start()).then(function () { eventBtn.disabled = false; }).catch(function () { eventBtn.disabled = false; });
+      });
+      card.appendChild(eventBtn);
       var list = $("div", "mwc-slist");
       if (!rows.length) list.appendChild($("div", "mwc-ssub", "No staff accounts yet."));
       rows.forEach(function (r) {
@@ -2975,6 +2985,7 @@
     connect();
     window.minasonChat = {
       open: openPanel, close: closePanel, config: CONFIG, openProfile:openProfile,
+      getDisplayName: function () { return safeDisplayName(S.name || lsGet("mwc-name"), 24, "Guest"); },
       openSide: function () { S.sideOpen = true; renderSide(); },
       closeSide: function () { S.sideOpen = false; renderSide(); },
       isOpen: function () { return S.open; },

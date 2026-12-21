@@ -106,7 +106,7 @@
     score.textContent = mine + " clicks";
     playPunch();
     if (btn.animate) btn.animate([{ transform: "scale(.9) rotate(" + (Math.random() * 6 - 3) + "deg)" }, { transform: "scale(1)" }], { duration: 140, easing: "ease-out" });
-    var p = el("span", "mwe-pop", "👊", root) p.style.left = px + "px"; p.style.top = py - 30 + "px";
+    var p = el("span", "mwe-pop", "👊", root); p.style.left = px + "px"; p.style.top = py - 30 + "px";
     setTimeout(function () { p.remove(); }, 600);
   }
   function rows(b, from) {

@@ -2138,6 +2138,16 @@
     act.addEventListener("change",sync);sync();var row=$("div","mwc-btnrow"),cancel=$("button","mwc-primary ghost","Cancel"),ok=$("button","mwc-primary red","Apply");cancel.type=ok.type="button";row.appendChild(cancel);row.appendChild(ok);card.appendChild(row);var ov=overlay(card);cancel.addEventListener("click",function(){closeOv(ov)});ok.addEventListener("click",function(){var a=act.value,o={target:did,tname:name,reason:reason.value.trim()};if(a==="timeout"){o.act="timeout";o.dur=+dur.value}else if(a==="site-block"){o.act="site-block";o.dur=+dur.value;if(!o.reason){shake(reason);reason.focus();return}}else if(a==="jumpscare"){sendScare(did,false);closeOv(ov);return}else if(a==="rename"){var raw=nn.value.replace(/\s+/g," ").trim();if(raw.length<2||isBadName(raw)){shake(nn);toast("That name is not allowed");return}var n=clean(raw,20);if(n.length<2||reserved(n)){shake(nn);return}o.act="rename";o.newName=n}else o.act=a;sendMod(o);closeOv(ov)});
   }
 
+  function launchClickEvent() {
+    if (!S.owner) { toast("Only the OWNER can start click events"); return; }
+    var api = window.minasonClickEvent;
+    if (!api || typeof api.start !== "function") {
+      toast("Click event could not initialize. Refresh the page and try again.");
+      return;
+    }
+    api.start();
+  }
+
   /* ---------- staff tools (iOS-style action sheet) ---------- */
   function staffTools() {
     var card = $("div", "mwc-card mwc-actions"), ov = overlay(card);
@@ -2150,6 +2160,7 @@
     }
     if (can("announce")) item("Send announcement", "Pops up for everyone", "", announcePanel);
     if (S.owner) {
+      item("Start click event · 20 seconds", "Start a live click event for everyone", "gold", launchClickEvent);
       item("Member roles", "Create colored badges and assign or remove them", "gold", customRolePanel); item("Jumpscare all", "Surprise everyone currently connected", "red", jumpscareAll); item("Staff panel", "Staff accounts, permissions, colors and PINs", "", staffPanel);
       item(S.chatLocked ? "Unlock chat" : "Lock & purge chat", S.chatLocked ? "Restore messaging for everyone" : "Lock public chat and DMs; permanently clear history", S.chatLocked ? "gold" : "red", ownerLockAndPurge);
     }
@@ -2234,16 +2245,6 @@
       var ic = $("div", "mwc-gicon gold"); ic.appendChild(icon(P.shield, 26)); card.appendChild(ic);
       card.appendChild($("h3", "", "Staff panel"));
       card.appendChild($("p", "mwc-profile-note", "Create roles with their own name, color, PIN and permissions. Remove a role to revoke it, add it back later, or delete it for good."));
-      var eventBtn = $("button", "mwc-primary gold", "Start click event · 20 seconds");
-      eventBtn.type = "button"; eventBtn.style.marginTop = "10px";
-      eventBtn.addEventListener("click", function () {
-        if (!S.owner) { toast("Only the OWNER can start click events"); return; }
-        var api = window.minasonClickEvent;
-        if (!api || typeof api.start !== "function") { toast("Click event is still loading. Try again in a moment."); return; }
-        eventBtn.disabled = true;
-        Promise.resolve(api.start()).then(function () { eventBtn.disabled = false; }).catch(function () { eventBtn.disabled = false; });
-      });
-      card.appendChild(eventBtn);
       var list = $("div", "mwc-slist");
       if (!rows.length) list.appendChild($("div", "mwc-ssub", "No staff accounts yet."));
       rows.forEach(function (r) {

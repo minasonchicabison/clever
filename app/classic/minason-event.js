@@ -74,7 +74,7 @@
     document.head.appendChild(css);
     root = el("div"); root.id = "mwe";
     x = el("button", "x", "Close", root); title = el("div", "", "", root); timer = el("div", "mwe-t", "", root);
-    btn = el("button", "gift", null, root); btn.setAttribute("aria-label", "Tap the present");
+    btn = el("button", "gift", null, root); btn.setAttribute("aria-label", "Beat the Keegan");
     score = el("div", "", "", root); list = el("div", "", null, root);
     list.style.cssText = "display:flex;flex-direction:column;gap:6px;align-items:center";
     pill = el("button", "mwe-go", "Live event \\u25B6");
@@ -159,7 +159,7 @@
     var t = now(), on = st && st.id;
     pill.hidden = !(on && closed && t < st.end);
     if (on) {
-      if (t < st.start) { timer.textContent = Math.ceil((st.start - t) / 1000); title.textContent = "Get ready! Tap the present as fast as you can"; }
+      if (t < st.start) { timer.textContent = Math.ceil((st.start - t) / 1000); title.textContent = "Get ready! Beat Keegan as fast as you can to win!"; }
       else if (t < st.end) { timer.textContent = ((st.end - t) / 1000).toFixed(1); title.textContent = st.players + " playing"; }
       else if (t < st.end + 2500) { timer.textContent = "TIME!"; title.textContent = "Counting clicks\u2026"; }
       else if (done !== st.id) { done = st.id; rpc("mwc_event_state", { p_token: ls("mwc-st") || null }).then(function (d) { if (d && d.id === done) { st = d; results(); } }).catch(function () { done = 0; }); }

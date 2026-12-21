@@ -14,5 +14,3 @@
   ].join("\n");
   (document.head || document.documentElement).appendChild(style);
 })();
-/* live click event loader */
-(function () { var s = document.createElement("script"); s.src = new URL("minason-event.js?v=2", document.currentScript.src).href; document.head.appendChild(s); })();

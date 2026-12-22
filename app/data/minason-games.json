@@ -1,10 +1,181 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T10:14:25.828Z",
+  "generated_at": "2026-12-22T11:46:43.857Z",
   "source": "GameArter",
-  "total_available": 1867,
-  "total_safe_games": 1082,
+  "total_available": 1876,
+  "total_safe_games": 1089,
   "games": [
+    {
+      "slug": "catch-a-lucky-fish",
+      "name": "Catch a Lucky Fish",
+      "genres": [
+        "casual",
+        "simulation"
+      ],
+      "categories": [
+        "casual",
+        "simulation"
+      ],
+      "tags": [
+        "fishing",
+        "idle",
+        "clicker",
+        "animals",
+        "upgrades",
+        "3d",
+        "cute"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/catch-a-lucky-fish/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/catch-a-lucky-fish/"
+    },
+    {
+      "slug": "gulu-jelly-match",
+      "name": "Gulu Jelly Match",
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "categories": [
+        "puzzle",
+        "casual"
+      ],
+      "tags": [
+        "match-3",
+        "food",
+        "cute",
+        "relaxing"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/gulu-jelly-match/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/gulu-jelly-match/"
+    },
+    {
+      "slug": "sock-swap",
+      "name": "Sock Swap",
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "categories": [
+        "puzzle",
+        "casual"
+      ],
+      "tags": [
+        "relaxing",
+        "cartoon",
+        "cute",
+        "2d"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/sock-swap/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/sock-swap/"
+    },
+    {
+      "slug": "plop-blocks",
+      "name": "Plop Blocks",
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "categories": [
+        "puzzle",
+        "casual"
+      ],
+      "tags": [
+        "relaxing",
+        "cartoon",
+        "cute",
+        "2d"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/plop-blocks/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/plop-blocks/"
+    },
+    {
+      "slug": "vac-rascal",
+      "name": "Vac Rascal",
+      "genres": [
+        "casual",
+        "arcade"
+      ],
+      "categories": [
+        "casual",
+        "arcade"
+      ],
+      "tags": [
+        "cute",
+        "funny",
+        "relaxing",
+        "2d"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/vac-rascal/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/vac-rascal/"
+    },
+    {
+      "slug": "rock-rascal",
+      "name": "Rock Rascal",
+      "genres": [
+        "casual",
+        "arcade"
+      ],
+      "categories": [
+        "casual",
+        "arcade"
+      ],
+      "tags": [
+        "clicker",
+        "idle",
+        "upgrades",
+        "cartoon"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/rock-rascal/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/rock-rascal/"
+    },
+    {
+      "slug": "doubloon-dig",
+      "name": "Doubloon Dig",
+      "genres": [
+        "casual",
+        "simulation"
+      ],
+      "categories": [
+        "casual",
+        "simulation"
+      ],
+      "tags": [
+        "idle",
+        "clicker",
+        "pirates",
+        "upgrades"
+      ],
+      "thumbnail": "https://www.gamearter.com/game/doubloon-dig/thumbnails/image460x344.jpg.webp",
+      "platforms": {
+        "desktop": true,
+        "mobile": true
+      },
+      "url": "https://www.gamearter.com/game/doubloon-dig/"
+    },
     {
       "slug": "slick-slugslick-slug",
       "name": "Slick Slug",

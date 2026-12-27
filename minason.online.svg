@@ -271,12 +271,11 @@ body.mw-starting > :first-child {
   opacity: 1 !important;
   pointer-events: auto !important;
 }
-            .mw-logo{--logo-o:color-mix(in srgb,var(--mw-g1) 55%,var(--mw-g2));--logo-a:color-mix(in srgb,var(--mw-accent) 42%,#fff);--logo-b:color-mix(in srgb,var(--mw-accent) 88%,#fff);overflow:visible}.mw-logo .mw-o{fill:var(--logo-o);stroke:var(--logo-o)}.mw-logo .mw-s0{stop-color:var(--logo-a)}.mw-logo .mw-s1{stop-color:var(--logo-b)}.mw-logo .mw-hat{display:none}.mw-boot-core .mw-logo{width:38px;height:23px;max-width:100%;max-height:100%;display:block;object-fit:contain}html[data-mw-theme="christmas"] .mw-logo{--logo-o:#178a4c;--logo-a:#fff;--logo-b:#d9ecff}html[data-mw-theme="christmas"] .mw-logo .mw-hat{display:inline}
+            .mw-logo{--logo-o:color-mix(in srgb,var(--mw-g1) 55%,var(--mw-g2));--logo-a:color-mix(in srgb,var(--mw-accent) 42%,#fff);--logo-b:color-mix(in srgb,var(--mw-accent) 88%,#fff);overflow:visible}.mw-logo .mw-o{fill:var(--logo-o);stroke:var(--logo-o)}.mw-logo .mw-s0{stop-color:var(--logo-a)}.mw-logo .mw-s1{stop-color:var(--logo-b)}.mw-logo .mw-hat{display:none}.mw-boot-core .mw-logo{width:38px;height:23px;max-width:100%;max-height:100%;display:block;object-fit:contain}
         ]]></style>
         <script><![CDATA[
 			(function () {
 				var P = {
-					christmas: { n: "Christmas", a: "#ff6b6b", g1: "#d62839", g2: "#178a4c", bg: "#06120d" },
 					golden: { n: "Golden Hour", a: "#8f7cff", g1: "#8f7cff", g2: "#4f46e5", bg: "#0a0a12" },
 					ocean: { n: "Ocean", a: "#38bdf8", g1: "#22d3ee", g2: "#2563eb", bg: "#050b14" },
 					aurora: { n: "Aurora", a: "#34d399", g1: "#2dd4bf", g2: "#7c3aed", bg: "#04100d" },
@@ -295,17 +294,12 @@ body.mw-starting > :first-child {
 					ultraviolet: { n: "Ultraviolet", a: "#d8b4fe", g1: "#9333ea", g2: "#db2777", bg: "#10051a" },
 					vicecity: { n: "Vice City", a: "#ff6ec7", g1: "#08d9e8", g2: "#ff4f9a", bg: "#10091f" }
 				};
-				var cur = "christmas";
+				var cur = "aurora";
 				try {
 					var saved = localStorage.getItem("mw-theme");
-					/* one time: move visitors still on the old default to Christmas */
-					if (!localStorage.getItem("mw-xmas-default")) {
-						localStorage.setItem("mw-xmas-default", "1");
-						if (saved === "golden") saved = null;
-					}
 					cur = saved || cur;
 				} catch (e) {}
-				if (!P[cur]) cur = "christmas";
+				if (!P[cur]) cur = "aurora";
 				function vars() {
 					var p = P[cur];
 					return { "--mw-accent": p.a, "--mw-g1": p.g1, "--mw-g2": p.g2, "--mw-bg": p.bg };
@@ -414,14 +408,15 @@ body.mw-starting > :first-child {
         ]]></script>
               <script src="./app/scramjet/scramjet.js?v=970a3484afd6"></script>
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
-        <script src="./app/classic/minason-classic.js?v=v1"></script>
-        <script src="./app/classic/minason-schedule.js?v=2.2.0"></script>
-        <script src="./app/classic/minason-chat.js?v=3.3.13"></script>
-        <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
-        <script src="./app/classic/minason-fx-layout-fix.js?v=4"></script>
-        <script src="./app/classic/minason-event.js?v=3"></script>
-        <script src="./app/classic/minason-games.js?v=24"></script>
-        <script src="./app/classic/minason-ai.js?v=2"></script>
+        <script src="./app/classic/minason-classic.js?v=2.0.2"></script>
+        <script src="./app/classic/minason-schedule.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-chat.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-fx.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-fx-layout-fix.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-event.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-games.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-ai.js?v=2.0.0"></script>
+        <script src="./app/classic/minason-v2.js?v=2.0.3"></script>
       </body>
     </html>
   </foreignObject>

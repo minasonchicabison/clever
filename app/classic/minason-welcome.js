@@ -10,6 +10,14 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
+      v: "2.10.0", date: "Dec 2026", title: "Minason V2",
+      items: [
+        ["NEW", "Sidebar tabs on wide screens"],
+        ["NEW", "Animated backgrounds in Settings"],
+        ["BETTER", "Christmas theme removed"]
+      ]
+    },
+    {
       v: "2.9.7", date: "Dec 2026", title: "Minason Play refresh",
       items: [
         ["BETTER", "Remove locally hosted game files and load from hosted catalogs"],

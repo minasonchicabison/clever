@@ -405,15 +405,15 @@ body.mw-starting > :first-child {
         ]]></script>
               <script src="./app/scramjet/scramjet.js?v=970a3484afd6"></script>
         <script src="./app/controller/controller.api.js?v=970a3484afd6"></script>
-        <script src="./app/classic/minason-classic.js?v=2.0"></script>
+        <script src="./app/classic/minason-classic.js?v=2.1.0"></script>
         <script src="./app/classic/minason-schedule.js?v=2.2.0"></script>
-        <script src="./app/classic/minason-chat.js?v=3.4.0"></script>
+        <script src="./app/classic/minason-chat.js?v=3.5.0"></script>
         <script src="./app/classic/minason-fx.js?v=fx-1.0.1"></script>
         <script src="./app/classic/minason-fx-layout-fix.js?v=4"></script>
         <script src="./app/classic/minason-event.js?v=3"></script>
         <script src="./app/classic/minason-games.js?v=24"></script>
         <script src="./app/classic/minason-ai.js?v=2"></script>
-        <script src="./app/classic/minason-ui-v2.js?v=2.0"></script>
+        <script src="./app/classic/minason-ui-v2.js?v=2.1.0"></script>
       </body>
     </html>
   </foreignObject>

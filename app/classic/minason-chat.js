@@ -2994,7 +2994,7 @@
     };
     try {
       var base = window.__MW_ASSET_BASE__ || "./app/";
-      loadScript(base + "classic/minason-welcome.js?v=2.1.0", function () { return !!window.__mwWelcomeLoaded; }).catch(function () {});
+      loadScript(base + "classic/minason-welcome.js?v=2.9.7", function () { return !!window.__mwWelcomeLoaded; }).catch(function () {});
     } catch (e) {}
   }
   init();

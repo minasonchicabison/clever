@@ -10,19 +10,6 @@
      Add a new entry at the TOP for every update; the popup shows again for everyone when the top version changes. */
   var CHANGELOG = [
     {
-      v: "2.2", date: "Dec 2026", title: "New professional interface",
-      items: [
-        ["NEW", "Redesigned toolbar, tabs, panels and loading screen"],
-        ["BETTER", "Chat, AI and Games grouped beside the address bar"],
-        ["BETTER", "New Graphite default theme and faster startup"],
-        ["BETTER", "Christmas theme and snow retired"],
-        ["NEW", "Sidebar, shortcut tiles and Waves background"],
-        ["NEW", "Pick a background effect on the home screen"],
-        ["BETTER", "Cleaner status island"],
-        ["NEW", "Rebuilt home screen with v2 badge and bookmark tiles"]
-      ]
-    },
-    {
       v: "2.9.7", date: "Dec 2026", title: "Minason Play refresh",
       items: [
         ["BETTER", "Remove locally hosted game files and load from hosted catalogs"],
@@ -284,11 +271,8 @@
     { t: "Settings", d: "Themes, colours, tab cloaking and the Wisp server live in Settings. Try a theme, the whole site recolours.",
       sels: ["[title*='settings' i]", "[aria-label*='settings' i]", "[id*='settings' i]", "[class*='settings' i]"], re: /setting/i,
       fallback: "Settings is in the top bar (gear icon) \u2014 themes, tab cloak and the Wisp server are there." },
-    { t: "Minason Chat", d: "Use the chat button in the sidebar, or beside the address bar on phones. It has a red badge when you have unread messages.",
+    { t: "Minason Chat", d: "This blue bubble opens the chat. It has a red badge when you have unread messages.",
       el: function () { return chatEl("btn"); } },
-    { t: "Home background", d: "On a new tab, use the Background menu in the bottom-left corner to pick an effect." },
-    { t: "Minason AI", d: "Open the built-in assistant from the toolbar.", sels: ["#mw-rail [data-k=ai]", "#mw-ai-btn"] },
-    { t: "Games", d: "Browse and play the game catalog from here.", sels: ["#mw-rail [data-k=games]", "#mw-games-toggle"] },
     { t: "Pick a name or log in", d: "The first time you open chat you choose a name. Admins use \u201cLog in as admin\u201d on that screen.",
       pre: function () { openChat(false); }, el: function () { return chatEl("panel"); }, wait: 450 },
     { t: "Chats and people", d: "Everyone online shows up on the left. Tap \u201cEveryone\u201d for the public room, or a person for a private message. The small phone button calls them directly.",
